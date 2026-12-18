@@ -1,0 +1,68 @@
+diff --git a/src/WinTLSContext.h b/src/WinTLSContext.h
+index f4c5ffe..433ad70 100644
+--- a/src/WinTLSContext.h
++++ b/src/WinTLSContext.h
+@@ -45,6 +45,13 @@
+ #include <security.h>
+ #include <schnlsp.h>
+ 
++// Temporary Clang/libc++ MinGW build shim: restore SIZE_MAX after WinSDK headers.
++#ifdef __MINGW32__
++#  ifndef SIZE_MAX
++#    define SIZE_MAX __SIZE_MAX__
++#  endif
++#endif
++
+ #include "TLSContext.h"
+ #include "DlAbortEx.h"
+ 
+diff --git a/test/AllTest.cc b/test/AllTest.cc
+index f869e55..5ba3a54 100644
+--- a/test/AllTest.cc
++++ b/test/AllTest.cc
+@@ -3,6 +3,7 @@
+ #include <iostream>
+ 
+ #include <cppunit/CompilerOutputter.h>
++#include <cppunit/TestComposite.h>
+ #include <cppunit/extensions/TestFactoryRegistry.h>
+ #include <cppunit/ui/text/TestRunner.h>
+ 
+@@ -13,6 +14,17 @@
+ #include "LogFactory.h"
+ #include "prefs.h"
+ 
++static void dumpTestTree(CppUnit::Test* test, const std::string& indent)
++{
++  std::cout << indent << test->getName() << std::endl;
++  auto composite = dynamic_cast<CppUnit::TestComposite*>(test);
++  if (composite) {
++    for (int i = 0; i < composite->getChildTestCount(); ++i) {
++      dumpTestTree(composite->getChildTestAt(i), indent + "  ");
++    }
++  }
++}
++
+ int main(int argc, char* argv[])
+ {
+   aria2::global::initConsole(false);
+@@ -40,6 +52,10 @@ int main(int argc, char* argv[])
+   aria2::LogFactory::reconfigure();
+ 
+   CppUnit::Test* suite = CppUnit::TestFactoryRegistry::getRegistry().makeTest();
++  if (argc > 1 && std::string(argv[1]) == "--list") {
++    dumpTestTree(suite, "");
++    return 0;
++  }
+   CppUnit::TextUi::TestRunner runner;
+   runner.addTest(suite);
+ 
+@@ -47,7 +63,7 @@ int main(int argc, char* argv[])
+       new CppUnit::CompilerOutputter(&runner.result(), std::cerr));
+ 
+   // Run the tests.
+-  bool successfull = runner.run();
++  bool successfull = argc > 1 ? runner.run(argv[1]) : runner.run();
+ 
+   return successfull ? 0 : 1;
+ }

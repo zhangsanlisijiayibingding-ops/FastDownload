@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FastDownload 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="brand">
+        <img src="icons/icon128.png" alt="" width="52" height="52">
+        <div>
+          <h1>FastDownload 设置</h1>
+          <p>本机 aria2 下载服务 · 不经过云端 · 完全独立于 IDM</p>
+        </div>
+      </div>
+      <div id="heroStatus" class="hero-status is-checking">
+        <span class="dot"></span>
+        <span id="heroStatusText">正在检查连接…</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="card" aria-labelledby="connTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="connTitle">RPC 连接</h2>
+            <p>扩展只允许连接本机回环地址，Secret 不会发送到任何第三方。</p>
+          </div>
+          <span id="permissionHint" class="mini-pill">等待检测</span>
+        </div>
+        <div class="grid">
+          <label class="field span-2">
+            <span>RPC 地址</span>
+            <input id="rpcUrl" type="url" spellcheck="false" autocomplete="off" placeholder="http://127.0.0.1:6800/jsonrpc">
+            <small>只接受 127.0.0.1、localhost 或 ::1；默认端口 6800。</small>
+          </label>
+          <label class="field span-2">
+            <span>RPC Secret</span>
+            <div class="secret-row">
+              <input id="rpcSecret" type="password" spellcheck="false" autocomplete="new-password" placeholder="从本机 config\secret.txt 读取">
+              <button id="toggleSecret" class="btn btn-ghost" type="button">显示</button>
+            </div>
+            <small>保存在 chrome.storage.local，只随 JSON-RPC 请求发往本机 aria2。不要粘贴到聊天或网页。</small>
+          </label>
+        </div>
+        <div class="actions-row">
+          <button id="testButton" class="btn" type="button">测试连接</button>
+          <span id="testResult" class="inline-result" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="downloadTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="downloadTitle">下载参数</h2>
+            <p>这些参数会随每个新任务提交；aria2.conf 中的全局值仍然生效。</p>
+          </div>
+        </div>
+        <div class="grid">
+          <label class="field span-2">
+            <span>下载目录</span>
+            <input id="downloadDir" type="text" spellcheck="false" placeholder="留空则使用 aria2.conf 的 dir（默认是用户 Downloads）">
+            <small>示例：<code>%USERPROFILE%\Downloads\FastDownload</code>。目录必须已存在且 aria2 进程有写入权限。</small>
+          </label>
+          <label class="field">
+            <span>分片数 split</span>
+            <input id="split" type="number" min="1" max="16" step="1" value="8">
+          </label>
+          <label class="field">
+            <span>单服务器最大连接</span>
+            <input id="maxConnection" type="number" min="1" max="16" step="1" value="8">
+          </label>
+          <label class="field">
+            <span>最小分片大小</span>
+            <select id="minSplitSize">
+              <option value="1M">1M</option>
+              <option value="5M">5M</option>
+              <option value="10M" selected>10M</option>
+              <option value="20M">20M</option>
+              <option value="50M">50M</option>
+            </select>
+          </label>
+          <div class="field hint-box">
+            <span>建议</span>
+            <p>默认 8 连接 / 8 分片适合大多数 HTTP 服务器；服务器限速时提高连接数通常没有帮助。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="adaptiveTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="adaptiveTitle">智能连接数</h2>
+            <p>根据实际下载吞吐量自动探测并调整每个新任务的并发连接数。</p>
+          </div>
+          <label class="switch" title="智能连接数">
+            <input id="adaptiveConnections" type="checkbox">
+            <span class="slider"></span>
+            <span class="sr-only">启用智能连接数</span>
+          </label>
+        </div>
+        <div class="notice">
+          <strong>保守探测模式</strong>
+          <p>启用后，新任务从 1 个连接起步，后台按约 30 秒间隔采样；只有实际吞吐量有明显提升才保留新增连接。遇到服务器连接上限或不支持分段时停止继续探测。浏览器可能延迟后台采样，实际间隔不保证精确。</p>
+        </div>
+        <ul class="check-list">
+          <li>只管理 FastDownload 创建并登记的任务，不修改其他 aria2 任务。</li>
+          <li>连接上限取「分片数」与「单服务器最大连接」中的较小值。</li>
+          <li>关闭后，已登记的活动任务恢复创建时的连接上限。</li>
+          <li>默认关闭；不改变已有任务和现有下载参数。</li>
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="autoTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="autoTitle">自动接管浏览器下载</h2>
+            <p>默认关闭。开启后仅处理明确的 HTTP/HTTPS 文件下载，不处理 blob:、data: 或扩展内部下载。</p>
+          </div>
+          <label class="switch" title="自动接管">
+            <input id="autoIntercept" type="checkbox">
+            <span class="slider"></span>
+            <span class="sr-only">自动接管浏览器下载</span>
+          </label>
+        </div>
+        <div class="notice">
+          <strong>接管顺序是安全优先的</strong>
+          <p>扩展先暂停浏览器下载并提交 aria2 任务；只有 aria2 确认接收后，才取消浏览器下载。提交失败、aria2 离线或权限不足时，浏览器下载会被恢复并继续，不会丢失任务。</p>
+        </div>
+        <ul class="check-list">
+          <li>需要可选的 <code>downloads</code> 权限；保存时由浏览器弹出授权。</li>
+          <li>不读取 Cookies、浏览历史或页面内容。</li>
+          <li>已存在相同 URL 的 aria2 活动/等待任务时，会避免重复提交。</li>
+          <li>视频网站常见的 DRM / blob 流不在第一阶段范围内。</li>
+        </ul>
+        <div id="permissionState" class="permission-state">尚未获得 downloads 权限</div>
+      </section>
+
+      <section class="card" aria-labelledby="siteAuthTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="siteAuthTitle">站点授权（可选）</h2>
+            <p>为需要个人 API Token 的下载站点配置授权。Token 只保存在本机 chrome.storage.local，不写入 URL、下载历史、状态记录或日志。chrome.storage.local 仅限本扩展上下文访问，但不是加密保险库。</p>
+          </div>
+          <span id="siteAuthCount" class="mini-pill">0 条</span>
+        </div>
+        <div class="notice">
+          <strong>凭据保护方式</strong>
+          <p>仅支持 HTTPS 站点的 Bearer Token。扩展先在本地用 Token 解析站点返回的签名下载地址；跨域跳转时浏览器会移除 Authorization。只有不含凭据的最终 HTTPS 下载地址会提交给 aria2。若文件由原站点直接返回，扩展不会把 Token 交给 aria2，而会提示使用浏览器原生下载。自定义认证请求头模式因跨域重定向可能转发凭据已暂时禁用。保存时会请求仅访问该站点（默认不包含子域名，除非手动勾选）的可选权限，以及仅用于观察本扩展自身下载跳转域名的可选 webRequest 权限；识别到其他 CDN 域名后会在弹窗中按实际域名单独请求授权，不读取全部浏览历史，不读取 Cookie，也不申请所有网站权限。</p>
+        </div>
+        <div class="grid site-auth-form">
+          <label class="field">
+            <span>站点地址</span>
+            <input id="siteAuthOrigin" type="url" spellcheck="false" autocomplete="off" placeholder="https://civitai.com">
+            <small>仅支持 HTTPS（禁止明文 HTTP）；只保存站点 origin（协议 + 域名 + 端口）。</small>
+          </label>
+          <label class="field">
+            <span>认证方式</span>
+            <select id="siteAuthType">
+              <option value="bearer" selected>Bearer Token（Authorization: Bearer …）</option>
+            </select>
+            <small>当前仅支持 Bearer Token；自定义请求头模式因跨域重定向凭据转发风险已暂时禁用。</small>
+          </label>
+          <label class="field">
+            <span>Token</span>
+            <div class="secret-row">
+              <input id="siteAuthToken" type="password" spellcheck="false" autocomplete="new-password" placeholder="粘贴个人 API Token">
+              <button id="toggleSiteAuthToken" class="btn btn-ghost" type="button">显示</button>
+            </div>
+            <small id="siteAuthTokenHint">编辑同站点规则时留空可保留已保存的 Token。Token 仅保存在本机 chrome.storage.local（非加密存储）；能访问当前 Windows 用户配置目录或进程内存的本机程序仍可能读取，请保护设备账户，不要粘贴到聊天或网页。</small>
+          </label>
+          <label class="site-auth-check span-2">
+            <input id="siteAuthSubdomains" type="checkbox">
+            <span>同时允许该站点的子域名（默认关闭；仅在同站 CDN 跳转，例如 Civitai 的 b2.civitai.com 时才勾选）</span>
+          </label>
+        </div>
+        <div class="actions-row">
+          <button id="siteAuthSave" class="btn btn-primary" type="button">保存站点授权</button>
+          <button id="siteAuthClearForm" class="btn btn-ghost" type="button">清空表单</button>
+          <span id="siteAuthMessage" class="inline-result" role="status" aria-live="polite"></span>
+        </div>
+        <div id="siteAuthList" class="site-auth-list" aria-live="polite"></div>
+      </section>
+
+      <section class="card security" aria-labelledby="securityTitle">
+        <h2 id="securityTitle">安全边界</h2>
+        <div class="security-grid">
+          <div><strong>仅本机</strong><span>RPC 只监听 127.0.0.1:6800，不开放公网端口。</span></div>
+          <div><strong>独立密钥</strong><span>256 位随机 Secret，保存在只有当前用户可读的文件中。</span></div>
+          <div><strong>无遥测</strong><span>没有远程脚本、广告、统计或外发请求。</span></div>
+          <div><strong>不碰 IDM</strong><span>不调用、不修改、不读取 IDM 的配置。</span></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="savebar">
+      <div class="savebar-inner">
+        <span id="saveHint" class="save-hint">修改后点击保存</span>
+        <div class="save-actions">
+          <button id="resetParams" class="btn btn-ghost" type="button">恢复参数默认值</button>
+          <button id="saveButton" class="btn btn-primary" type="button">保存设置</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

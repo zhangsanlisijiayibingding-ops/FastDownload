@@ -1,0 +1,38 @@
+# Runtime and user-specific files — never commit
+config/aria2.conf
+config/secret.txt
+data/
+backups/
+tests/downloads/
+tests/context/
+store-submission/
+docs/preservation-*.json
+docs/ENVIRONMENT-REPORT.md
+docs/ACCEPTANCE.md
+docs/screenshots/options-*.png
+
+# Logs and download state
+*.log
+*.pid
+*.aria2
+*.crdownload
+
+# Secrets / local environment
+.env
+.env.*
+*.secret
+*.pem
+*.key
+
+# Dependency and build output
+node_modules/
+dist/
+build/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

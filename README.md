@@ -1,0 +1,344 @@
+# FastDownload
+
+一个**完全本地、完全独立于 IDM** 的浏览器下载管理器。它用 aria2 作为下载引擎，
+用 Chrome / Edge Manifest V3 扩展提供中文界面，支持右键下载、批量链接、任务进度、
+暂停/继续/取消、断点续传和可选的浏览器下载接管。
+
+- 原生 HTML / CSS / JavaScript，无第三方运行时依赖、无远程 CDN、无广告、无跟踪或遥测。
+- RPC 只监听 `127.0.0.1:6800`，使用独立随机 Secret。
+- 默认不读取浏览器 Cookie，不申请全站权限。
+- 不需要管理员权限，不修改其他下载软件或 AI 工具配置。
+
+> 本项目是独立实现，与 Internet Download Manager（IDM）无任何代码、配置或商业关联。
+
+## 功能
+
+- aria2 JSON-RPC 下载引擎：`split=8`、`max-connection-per-server=8`、
+  `max-concurrent-downloads=3`、`min-split-size=10M`。
+- 断点续传、下载会话保存、服务重启后恢复未完成任务。
+- 扩展弹窗：单个/批量 HTTP(S) 链接、任务名称、大小、百分比、实时速度、剩余时间。
+- 任务管理：暂停、继续、取消、清除记录、重复任务跳过；普通模式下活动任务可手动每次增加 4 个连接（最高 16），aria2 会短暂重新配置并从已下载位置继续。
+- 可选智能连接数：新任务从 1 个连接开始，按约 30 秒采样吞吐量并逐步试探；只有达到最低约 3%–10% 的速度增益才保留新增连接，否则回退。连续低速时逐步减小连接数，检测到服务器不接受新增连接后停止探测。默认关闭，只管理 FastDownload 登记的任务；浏览器后台调度可能延迟采样。
+- 右键菜单：在链接、视频或音频元素上使用 FastDownload 下载。
+- 可选自动接管：仅处理明确的 HTTP/HTTPS 文件下载；aria2 开始传输后浏览器下载保持暂停作为
+  备用副本，只有确认 aria2 文件完成后才清理备用任务；失败时恢复浏览器下载。
+- 持久化状态只保存脱敏 URL；重复任务检测使用 URL 的 SHA-256 指纹，不保存原始签名链接。
+- 自动接管使用 `alarms` 定期恢复，Service Worker 休眠后可继续检查；不会扩大 host 权限。
+- 浅色/深色主题，本机在线/离线状态。
+- 中文界面。
+
+## 架构
+
+```text
+浏览器扩展 (MV3)
+   ├─ 右键菜单 / 弹窗 / 设置页
+   ├─ JSON-RPC（仅 127.0.0.1）
+   └─ 可选：chrome.downloads 自动接管
+             │
+             ▼
+       aria2c (loopback RPC)
+             │
+             ▼
+   %USERPROFILE%\Downloads（默认）
+```
+
+- 扩展源码：`extension/`
+- 安装/启停脚本：`scripts/`
+- aria2 配置模板：`config/aria2.conf.template`
+- 自动化测试：`tests/`
+- 开发文档：`docs/`
+
+更详细的设计见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+## 环境要求
+
+- Windows 10/11 x64
+- PowerShell 7.6 LTS（正式支持目标；安装器与运行脚本使用 `#requires -Version 7.6`；Windows PowerShell 5.1 不支持；其他 PowerShell 7 版本未经验证，不作为生产部署目标）
+- Chrome 120+ 或 Edge 120+（Manifest V3）
+- **配套下载引擎**：Windows 安装包已内置 FastDownload-patched aria2 1.37.0（`aria2c.exe`，`NotSigned`，SHA-256 `094F77495F474929C19902EFA0CBF4406EDF3331CF51FD1A363DBC5713592864`），不依赖开发者电脑路径；如果直接运行源码目录且缺少 `payload\aria2c.exe`，安装器才会回退到 GitHub Releases 下载官方 aria2 1.37.0 并校验 SHA-256。
+- 测试/开发需要 Node.js 22+ 和 Edge（见 [docs/TESTING.md](docs/TESTING.md)）
+
+## 安装
+
+### 普通用户（推荐）
+
+1. 下载并解压 `FastDownload-1.1.0-windows-x64-installer.zip`。
+2. 安装 PowerShell 7.6 LTS（Windows 不自带；可从 Microsoft 官方页面获取）。
+3. 解压目录中双击 `Install-FastDownload.cmd`（或在该目录用 PowerShell 7 运行）：
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-FastDownload.ps1
+```
+
+安装器会：
+
+1. 校验安装包内置的 FastDownload-patched aria2 1.37.0 候选与核心补丁 SHA-256（不匹配即拒绝并回滚）；如显式使用无 payload 的源码目录，才回退下载并校验官方 aria2 1.37.0。
+2. 安装到 `%LOCALAPPDATA%\FastDownload`，同时随安装树交付用户文档、许可证、补丁、对应源码归档与 SBOM。
+3. 生成 256 位随机 RPC Secret，写入受 ACL 保护的配置。
+4. 注册当前用户登录自启的计划任务 `FastDownload aria2`（Limited 权限）。
+5. 启动仅监听 `127.0.0.1:6800` 的 aria2 服务。
+
+默认下载目录为 `%USERPROFILE%\Downloads`。自定义目录：
+
+```powershell
+.\scripts\Install-FastDownload.ps1 -DownloadDir "D:\Downloads\FastDownload"
+```
+
+> 内置 `aria2c.exe` 未进行代码签名（SmartScreen 可能提示未签名）；请以安装包 `SHA256SUMS.txt` 校验完整性并阅读 `docs\UNSIGNED-BINARY-NOTICE.md`。安装器会停止并重新启动由它管理的 aria2 服务；不会操作其他 aria2 进程，也不会
+> 修改防火墙。已有配置会先备份到安装目录的 `backups\` 下，备份目录仅当前用户可读。
+
+### 从源码目录安装
+
+在源码根目录运行同一命令；仓库只包含源码与合规材料，不包含 aria2 二进制，安装器回退下载官方 aria2 1.37.0 并校验 SHA-256。正式 Windows 安装包与源码包均随附 `SOURCE-AND-BUILD.md`、`THIRD_PARTY_LICENSES.md`、`licenses\`、`patches\`、`source\aria2-1.37.0-fastdownload-phase1244.tar.gz` 与 `sbom.cdx.json`。
+
+## 加载扩展
+
+### Edge（扩展商店）
+
+在 Microsoft Edge 扩展商店安装 **FastDownload 1.1.0**（Store ID `0RDCKF410B1K`，扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio`）。扩展更新由 Edge 扩展商店管理；安装后先在 Windows 上运行配套安装包启动本机 aria2，再在扩展设置页填入 RPC Secret。
+
+### Chrome / 本地开发版
+
+1. 打开 `chrome://extensions`（Edge 开发版使用 `edge://extensions`）。
+2. 开启开发者模式。
+3. 点击“加载已解压的扩展程序/加载解压缩的扩展”，选择 `%LOCALAPPDATA%\FastDownload\extension`（或解压后的扩展目录）。
+4. 如果提示“关闭开发人员模式下的扩展”，选择“以后再说”/保留扩展，不要关闭。
+5. 本地开发版的扩展 ID 可能与商店版不同（本地路径加载通常为 `kpgpkegjgceifcmmncnjnpfgekhilmka`），存储按 ID 隔离；按 [docs/EDGE-LOCAL-UPGRADE.md](docs/EDGE-LOCAL-UPGRADE.md) 仅用于开发/回滚，普通用户请使用扩展商店安装。
+
+Chrome 稳定版可能不允许通过命令行 `--load-extension` 自动加载第三方扩展；这不影响上面的
+手动“加载已解压的扩展程序”流程。
+
+## 配置 RPC Secret
+
+Secret 只在本机生成和保存，不会显示在源码、日志或本文档中。
+
+```powershell
+pwsh -NoProfile -File "$env:LOCALAPPDATA\FastDownload\scripts\Show-Secret.ps1"
+```
+
+脚本会把 Secret 复制到剪贴板，不打印内容。然后：
+
+1. 打开扩展设置页。
+2. 在 **RPC Secret** 中粘贴。
+3. 点击 **测试连接**，应显示 `aria2 1.37.0 在线`。
+4. 点击 **保存设置**。
+5. 清空剪贴板（可选但推荐）。
+
+不要将 Secret 发到聊天、截图、网页或代码仓库。
+
+## 智能连接数（可选）
+
+默认关闭。在设置页启用 **智能连接数** 后：
+
+- 每个新任务先以 1 个连接启动；连接上限取「分片数」和「单服务器最大连接」中的较小值。
+- 后台通过 `chrome.alarms` 约每 30 秒采样一次，按实际已下载字节数计算吞吐量，再逐个增加连接进行探测。
+- 新增连接达到动态吞吐量增益门槛时保留；没有明显收益时恢复到探测前连接数。
+- 连续两个有效采样窗口的速度低于当前最佳速度的 80% 时，逐步减少一个连接。
+- 如果服务器持续不接受目标连接数，控制器会降低安全上限并停止继续探测；任务结束后清除对应状态和 alarm。
+- 只调整 FastDownload 创建并登记的任务，不修改其他 aria2 任务。关闭开关后，已登记任务会恢复创建时的连接上限；RPC 暂时不可用时保留状态并在后台重试。
+- 智能模式与手动「加速 +4」互斥；启用后隐藏手动加速按钮。`minSplitSize` 最小允许值为 `1M`。
+
+这是保守的逐步探测策略，不承诺所有服务器或网络都能提升速度；对于单连接已达到线路上限的任务，增加连接可能没有收益。
+
+## 自动接管（可选）
+
+默认关闭。开启方式：
+
+1. 设置页打开 **自动接管浏览器下载**。
+2. 保存设置。
+3. 浏览器请求可选的 `downloads` 权限时选择允许。
+
+行为：
+
+- 只接管 `http://` 和 `https://` 的明确文件下载。
+- 不处理 `blob:`、`data:`、`file:` 或扩展内部下载。
+- 先暂停浏览器下载并提交 aria2；不能把“aria2 收到任务”或“首字节”当成最终成功。
+- aria2 实际开始传输后，浏览器下载仍保持暂停，作为可恢复的备用副本。
+- 只有 aria2 `status=complete` 且完成长度一致时，才取消并清理浏览器备用任务。
+- HTTP 401/403、任务失败、任务移除、超时、任务始终未开始或磁盘空间不足时，恢复浏览器
+  下载；浏览器处于 `interrupted` 且 `canResume=true` 时也会尝试恢复。恢复请求返回后
+  必须重新读取 DownloadItem，只有观察到浏览器真正开始传输才继续；失败时有限次退避重试，
+  并持续监控到浏览器完成或明确失败。
+- 浏览器恢复开始后 pending 保持在 `browser-recovering`，不会因为 `resume()` Promise
+  返回就提前清除；只有浏览器文件完成才结束监控。
+- 持久化记录使用 `chrome.storage.local`，`chrome.storage.session` 只作缓存；`alarms`
+  定期驱动恢复，`downloads.onChanged` 唤醒浏览器状态变化。
+- 无法恢复浏览器下载时保留状态并记录原因，不删除原始记录或宣称恢复成功。
+- 同一 URL 的 aria2 活动/等待任务会被去重；最近提交记录使用 SHA-256 指纹。
+- 不读取 Cookies、浏览历史或页面内容。
+- 扩展持久化状态和错误信息中的 URL 会被脱敏，不保存查询参数、签名、凭据或令牌路径。
+
+## 需要登录授权的站点（Phase 13.2.1 / 13.2.2）
+
+Civitai 等站点的大多数模型下载需要登录或 API Token。aria2 是独立下载引擎，没有浏览器登录 Cookie，因此会出现 `Authorization failed.`（HTTP 401）。UA 或 Referer 不能作为身份凭证，扩展也不会读取或导出浏览器 Cookie。
+
+推荐做法（可选站点授权）：
+
+1. 打开扩展设置页，找到 **站点授权（可选）**。
+2. 站点地址必须填写 `https://civitai.com`（仅支持 HTTPS，明文 HTTP 会被拒绝），认证方式保持 **Bearer Token**，粘贴从 Civitai 账户页面生成的个人 API Token。
+3. 同站子域名默认**不勾选**（只允许精确 origin）。如果 Civitai 下载跳转到 `b2.civitai.com` 等同站签名 CDN 且预检被跨域权限阻止，再手动勾选“同时允许该站点的子域名”并保存。
+4. 点击 **保存站点授权**，在 Edge 弹出的可选权限提示中允许访问该站点（及手动勾选的子域名）和仅用于观察本扩展自身预检重定向的可选 `webRequest` 权限。Token 只保存在本机 `chrome.storage.local`，不会写入 URL、下载历史、状态记录或日志。
+5. 之后通过弹窗、右键“使用 FastDownload 下载”或自动接管添加链接。若站点 307 跳转到**外部 CDN 域名**（如 Civitai 的 `civitai-delivery-worker-prod.*.r2.cloudflarestorage.com`），且该域名尚未授权，弹窗会先提示 **启用 CDN 域名检测**，随后提示 **允许访问 CDN 域名 `<实际域名>`**；点击后只请求该精确 HTTPS CDN origin（`https://<host>/*`），不会请求所有网站权限。授权通过后自动重试当前链接；拒绝或失败时保留“用浏览器原生下载”回退。
+6. 如果预检仍失败，界面会区分缺少站点权限、未启用 CDN 检测、缺少 CDN 域名权限、登录/授权失败（401/403）、CDN 签名过期/无效（跨域 401/403）、网络错误（含 `net::ERR_*` 原因）、超时和程序内部错误，不会把不同问题混成同一提示。
+
+安全解析流程与边界：
+
+- 仅支持经过验证的 **Bearer Token**（`Authorization` 头）；自定义认证请求头模式（如 `X-API-Key`）因 Edge/Chromium 会在跨域重定向时转发这类头，已暂时禁用。
+- 扩展先匿名探测（`Range: bytes=0-0`，`credentials: 'omit'`）；公开文件不需要 Token，仍直接交给 aria2；本次 Civitai `2615702` 即匿名 307 到 R2 后由扩展解析最终签名地址，aria2 不接收 Token。
+- 需要认证时，仅由扩展自身向配置的精确 HTTPS origin 发送 Token；跨域重定向时浏览器会移除 `Authorization`，最终只接受 HTTPS 目标，且只有不含凭据的最终签名地址会提交给 aria2（aria2 永远不会收到 Token）。
+- 可选 `webRequest` 仅用于观察扩展自身预检请求的 `onBeforeRedirect` / `onErrorOccurred`：监听器只在预检观察存在时惰性安装，仅过滤 HTTPS URL，并严格按待观察 URL、多跳链和扩展自身 `initiator` 匹配；最后一个观察结束后立即移除监听器，空闲时不监听任何浏览活动，也不读取页面内容、请求头或 Cookie。发现实际 CDN origin 后，弹窗才按实际域名调用 `chrome.permissions.request` 请求该精确 HTTPS host 权限；不会申请 `<all_urls>` 静态权限。
+- 401/403/登录页跳转/CDN 签名过期/网络错误/明文 HTTP 重定向会显示明确原因，并提供 **用浏览器原生下载** 回退；自动接管遇到认证或 CDN 权限失败会保留浏览器原生下载并在弹窗顶部提示及提供权限按钮。
+- 如果文件由原站点直接返回且需要 Token（没有跨域签名跳转），为避免 aria2 在后续重定向中转发 Token，扩展不会交给 aria2，而会提示使用浏览器原生下载。
+- 右键菜单新增 **用浏览器原生下载（需要登录/授权时）**，可直接复用浏览器自身登录态。
+- `chrome.storage.local` 中的 Token 仅对同一扩展 ID 的扩展页面/Service Worker 可见（manifest 无 `externally_connectable`、`web_accessible_resources` 或 content script），但它是**本地非加密存储**；能访问当前 Windows 用户配置目录或进程内存的本机程序仍可能读取，请保护设备账户并在不用时删除规则/撤销 Token。
+
+详情见 [docs/PHASE13.2.2-REPORT.md](docs/PHASE13.2.2-REPORT.md)、[docs/PHASE13.2.1-CREDENTIAL-AUDIT.md](docs/PHASE13.2.1-CREDENTIAL-AUDIT.md)、[docs/PHASE13.2.1-RESEARCH.md](docs/PHASE13.2.1-RESEARCH.md) 与 [docs/PHASE13.2.1-REPORT.md](docs/PHASE13.2.1-REPORT.md)。
+
+## 日常命令
+
+```powershell
+$FD = Join-Path $env:LOCALAPPDATA 'FastDownload'
+
+# 状态
+pwsh -NoProfile -File "$FD\scripts\Get-FastDownloadStatus.ps1"
+
+# 启动 / 停止
+pwsh -NoProfile -File "$FD\scripts\Start-FastDownload.ps1"
+pwsh -NoProfile -File "$FD\scripts\Stop-FastDownload.ps1"
+
+# 更新（重新运行源码安装器；保留 Secret 和用户设置）
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-FastDownload.ps1
+
+# 卸载（不会删除 Downloads 中的文件）
+pwsh -NoProfile -ExecutionPolicy Bypass -File "$FD\scripts\Uninstall-FastDownload.ps1"
+```
+
+更新扩展文件后，在扩展管理页点击 FastDownload 卡片上的“重新加载”。扩展设置在
+`chrome.storage.local` 中，重新加载不会丢失；任务状态来自 aria2，会自动恢复。
+
+## VPN 与代理模式（Phase 13.2）
+
+FastDownload 不再无限等待 VPN，也不强依赖飞鸟 VPN。默认 `auto` 模式：检测到飞鸟主 VPN 核心健康代理时自动使用；仅有残留 `clashExtra` 辅助核心或未运行主核心时立即直连；主核心存在但端口未就绪时最多等待 `waitSeconds`（默认 15 秒）。`proxy` 模式要求健康代理，代理不可用时明确启动失败且**不会静默直连**；`direct`（或 `-AllowDirect`）为手动直连。后台 watcher 在无活动/等待任务时通过 aria2 RPC 热更新代理（不重启 aria2），存在活动/等待任务时保持当前路径并报告 `rebind-pending`。
+
+```powershell
+$FD = Join-Path $env:LOCALAPPDATA 'FastDownload'
+# 设置策略（auto / proxy / direct）
+pwsh -NoProfile -File "$FD\scripts\Set-FastDownloadProxyMode.ps1" -Mode auto -WaitSeconds 15 -WatchIntervalSeconds 5
+# 查看运行状态、当前有效代理与 watcher
+pwsh -NoProfile -File "$FD\scripts\Get-FastDownloadStatus.ps1"
+Get-Content "$FD\data\fastdownload-service.log" -Tail 30
+```
+
+详情见 [docs/VPN-PROXY.md](docs/VPN-PROXY.md)、[docs/FAQ-TROUBLESHOOTING.md](docs/FAQ-TROUBLESHOOTING.md)，
+未签名说明见 [docs/UNSIGNED-BINARY-NOTICE.md](docs/UNSIGNED-BINARY-NOTICE.md)。
+
+## 安全
+
+- RPC 绑定 `127.0.0.1:6800`，不开放公网端口，不创建防火墙规则。
+- 独立 256 位随机 Secret；错误 Secret 被 aria2 拒绝。
+- `config\secret.txt`、`config\aria2.conf`、aria2 的 `data` 目录（session/日志）以及
+  相关配置/会话备份仅当前用户可访问；安装/启动脚本会分别设置目录继承权限、已有文件的
+  显式 FullControl ACE、移除其他用户的显式 Allow/Deny ACE，并在创建 session/日志后再次
+  校验。安装/卸载脚本创建的备份目录也限制为当前用户 ACL。
+- 扩展必需权限只有 `contextMenus`、`storage`、`alarms`；`downloads`、`webRequest`（仅在
+  保存站点授权或启用 CDN 域名检测时由用户手势请求，只观察扩展自身预检重定向）以及站点授权/
+  实际 CDN 域名所需的 `https://host/*` 都是可选权限，不请求所有网站权限。
+- 静态 host 权限仍只有 `127.0.0.1` 和 `localhost`；静态 permissions 中没有 `cookies`、
+  `history`、`tabs`、`webRequest`、`downloads` 或 `<all_urls>`。
+- 站点授权 Token 只保存在本机 `chrome.storage.local`（不同步、非加密；仅同扩展上下文可访问），
+  不会写入 URL、下载历史、pending、`lastAction`/`lastAutoIntercept`、错误消息或日志；aria2 永远只收到不含 Token 的 URL。
+- 无遥测、远程脚本或远程字体。
+- 下载 URL 的原始值只用于提交给本机 aria2；扩展持久化的 pending、`lastAction` 和
+  `lastAutoIntercept` 只保存脱敏展示 URL、任务 GID 或 SHA-256 指纹，错误信息也会移除
+  URL 凭据和查询参数；`chrome.storage.session` 只作缓存。
+- aria2 的 `data\session.txt` 为断点续传需要保存原始 URI，`data` 目录、session 和日志
+  已显式限制为当前用户 ACL；这仍是本地明文边界，不应上传或公开。
+- **会话快照自动刷新**：下载完成/失败/移除等终态通知以及每分钟历史同步后，扩展会先检查
+  aria2 队列；仅当 `active`、`waiting`、`paused` 都为空时调用标准 RPC `aria2.saveSession`
+  刷新会话快照，清除已完成任务可能残留的过期签名 URL，同时保留 stopped 历史。只要仍有
+  活动、暂停或等待任务，就跳过刷新，不重写 session、不触碰 `.aria2` 控制文件，确保断点
+  续传能力不受影响；RPC 失败也不影响历史同步和下载状态，下次同步会重试。
+- 卸载脚本只接受规范化后精确等于 `%LOCALAPPDATA%\FastDownload` 的目录，并保留
+  `ShouldProcess` / `-WhatIf` 语义；不会删除相邻目录或路径穿越目标。
+
+安全模型和报告方式见 [SECURITY.md](SECURITY.md)。
+
+## 测试
+
+```powershell
+# URL 隐私、脱敏、SHA-256 去重与动态连接 RPC（纯 Mock）
+node .\tests\Test-Privacy.mjs
+
+# 静态导入/导出/未定义调用检查（防止 redactText 等运行时 ReferenceError）
+node .\tests\Test-StaticImports.mjs
+
+# 站点授权规则、匿名/Token 预检、跨域凭据防护与失败分类（纯 Node.js）
+node .\tests\Test-SiteAuth.mjs
+
+# 隔离 Edge + aria2 认证兼容性 E2E（本地 HTTPS 服务器，不连接已安装服务）
+node .\tests\Test-AuthCompat-E2E.mjs
+
+# 缺失外部 CDN host 权限、精确域名授权、浏览器回退与 redactText 异常路径 E2E
+node .\tests\Test-CdnPermission-E2E.mjs
+
+# 双源自定义凭据头重定向探针 + 站点授权禁用/HTTPS/默认精确 origin 回归
+node .\tests\Test-CustomHeader-Redirect.mjs
+
+# 智能连接数策略与设置校验（纯 Node.js 单元测试）
+node .\tests\Test-AdaptiveController.mjs
+
+# 新状态机：monitoring、失败恢复、完成清理、addUri 竞态
+node .\tests\Test-AutoIntercept-Mock.mjs
+
+# background 的 local pending、alarm、downloads.onChanged
+node .\tests\Test-BackgroundMock.mjs
+
+# manifest 权限不扩大
+node .\tests\Test-Manifest.mjs
+
+# 会话快照刷新专项：active/waiting/paused 不触碰，空闲时清理签名快照，真实 aria2 重启续传
+node .\tests\Test-Session-Snapshot.mjs
+
+# 卸载路径与 ShouldProcess
+pwsh -NoProfile -File .\tests\Test-UninstallPath.ps1
+
+# aria2 data/session/log 与备份 ACL（临时目录，含外部 ACE 清理）
+pwsh -NoProfile -File .\tests\Test-DataAcl.ps1
+
+# 隔离 E2E：临时 aria2 + 临时 Edge profile + 本地 HTTP 服务
+node .\tests\Test-Handoff-E2E.mjs
+```
+
+发布前门禁运行上述 Mock/ACL/隔离 E2E；原有 `Test-Extension.mjs`、
+`Test-AutoIntercept.mjs` 和 `Test-FastDownloadService.ps1` 仍依赖已安装服务/扩展，属于
+可选手工 E2E，不属于隔离门禁。测试说明和限制见 [docs/TESTING.md](docs/TESTING.md)。
+
+## 第三方组件与许可证
+
+- 本项目源码：MIT，见 [LICENSE](LICENSE)。
+- aria2：GPL v2，Windows 安装包内置 FastDownload-patched aria2 1.37.0（`NotSigned`）及对应源码归档、补丁、许可证与构建说明；源码仓库本身不包含 aria2 二进制。
+- 测试工具使用 Node.js（MIT）和 PowerShell（MIT）；浏览器本身为各自厂商的专有软件。
+- 无第三方 JavaScript 运行时库或远程 CDN。
+
+完整清单见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
+
+## 维护方式
+
+FastDownload 为个人业余免费开源项目，采用不定期维护方式。
+
+本项目不承诺固定更新周期、问题修复时间或技术支持。欢迎提交 Issue 和 Pull Request，但开发者可能无法及时处理所有反馈。
+
+- Issue 跟踪：<https://github.com/zhangsanlisijiayibingding-ops/FastDownload/issues>
+- 不提供额外付费服务；后续正式版本发布由维护者确认。
+
+## 当前版本
+
+- 正式发布版本：**1.1.0**
+- Manifest / VERSION / 安装器版本：`1.1.0`
+- 配套 aria2：1.37.0（FastDownload-patched 1.37.0，NotSigned，SHA-256 `094F77495F474929C19902EFA0CBF4406EDF3331CF51FD1A363DBC5713592864`）
+- 正式发布包：`FastDownload-1.1.0-edge-extension.zip`、`FastDownload-1.1.0-windows-x64-installer.zip`、`FastDownload-1.1.0-source.zip` 与 `SHA256SUMS.txt`（版本说明与合规材料见发布目录随附文档）
+
+## 许可
+
+MIT License。欢迎提交 issue 和 pull request，但请先阅读 [SECURITY.md](SECURITY.md)，
+不要在公开 issue 中粘贴 Secret、Token、Cookie 或带签名的下载 URL。

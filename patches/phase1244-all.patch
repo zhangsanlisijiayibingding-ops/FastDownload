@@ -1,0 +1,422 @@
+diff --git a/src/DefaultPieceStorage.cc b/src/DefaultPieceStorage.cc
+index e08b1b1..0d701c2 100644
+--- a/src/DefaultPieceStorage.cc
++++ b/src/DefaultPieceStorage.cc
+@@ -759,6 +759,14 @@ void DefaultPieceStorage::markPiecesDone(int64_t length)
+   else if (length == 0) {
+     // TODO this would go to markAllPiecesUndone()
+     bitfieldMan_->clearAllBit();
++    if (wrDiskCache_) {
++      for (auto& piece : usedPieces_) {
++        if (piece->getWrDiskCacheEntry()) {
++          piece->clearWrCache(wrDiskCache_);
++          piece->releaseWrCache(wrDiskCache_);
++        }
++      }
++    }
+     usedPieces_.clear();
+   }
+   else {
+diff --git a/src/DownloadEngine.h b/src/DownloadEngine.h
+index b544cfc..9f51b32 100644
+--- a/src/DownloadEngine.h
++++ b/src/DownloadEngine.h
+@@ -245,6 +245,8 @@ public:
+ 
+   void setNoWait(bool b);
+ 
++  bool getNoWait() const { return noWait_; }
++
+   void addRoutineCommand(std::unique_ptr<Command> command);
+ 
+   void poolSocket(const std::string& ipaddr, uint16_t port,
+diff --git a/src/RequestGroup.cc b/src/RequestGroup.cc
+index fd6801f..abb6874 100644
+--- a/src/RequestGroup.cc
++++ b/src/RequestGroup.cc
+@@ -651,6 +651,9 @@ void RequestGroup::initPieceStorage()
+ 
+ void RequestGroup::dropPieceStorage()
+ {
++  // Flush and release any pending write-cache entries before the pieces are
++  // destroyed. Otherwise WrDiskCache keeps dangling pointers to freed entries.
++  closeFile();
+   segmentMan_.reset();
+   pieceStorage_.reset();
+ }
+diff --git a/src/RpcMethodImpl.cc b/src/RpcMethodImpl.cc
+index c224920..0cfa187 100644
+--- a/src/RpcMethodImpl.cc
++++ b/src/RpcMethodImpl.cc
+@@ -1341,7 +1341,12 @@ std::unique_ptr<ValueBase> ChangeUriRpcMethod::process(const RpcRequest& req,
+       }
+     }
+   }
+-  if (addcount && group->getPieceStorage()) {
++  // Only an active, non-paused group may schedule new download commands.
++  // Scheduling while paused/waiting starts a download behind the pause state
++  // and leaves write-cache entries that dropPieceStorage() must later discard.
++  if (addcount && group->getPieceStorage() &&
++      group->getState() == RequestGroup::STATE_ACTIVE &&
++      !group->isPauseRequested() && !group->isHaltRequested()) {
+     std::vector<std::unique_ptr<Command>> commands;
+     group->createNextCommand(commands, e);
+     e->addCommand(std::move(commands));
+diff --git a/src/WinTLSContext.h b/src/WinTLSContext.h
+index f4c5ffe..433ad70 100644
+--- a/src/WinTLSContext.h
++++ b/src/WinTLSContext.h
+@@ -45,6 +45,13 @@
+ #include <security.h>
+ #include <schnlsp.h>
+ 
++// Temporary Clang/libc++ MinGW build shim: restore SIZE_MAX after WinSDK headers.
++#ifdef __MINGW32__
++#  ifndef SIZE_MAX
++#    define SIZE_MAX __SIZE_MAX__
++#  endif
++#endif
++
+ #include "TLSContext.h"
+ #include "DlAbortEx.h"
+ 
+diff --git a/test/AllTest.cc b/test/AllTest.cc
+index f869e55..5ba3a54 100644
+--- a/test/AllTest.cc
++++ b/test/AllTest.cc
+@@ -3,6 +3,7 @@
+ #include <iostream>
+ 
+ #include <cppunit/CompilerOutputter.h>
++#include <cppunit/TestComposite.h>
+ #include <cppunit/extensions/TestFactoryRegistry.h>
+ #include <cppunit/ui/text/TestRunner.h>
+ 
+@@ -13,6 +14,17 @@
+ #include "LogFactory.h"
+ #include "prefs.h"
+ 
++static void dumpTestTree(CppUnit::Test* test, const std::string& indent)
++{
++  std::cout << indent << test->getName() << std::endl;
++  auto composite = dynamic_cast<CppUnit::TestComposite*>(test);
++  if (composite) {
++    for (int i = 0; i < composite->getChildTestCount(); ++i) {
++      dumpTestTree(composite->getChildTestAt(i), indent + "  ");
++    }
++  }
++}
++
+ int main(int argc, char* argv[])
+ {
+   aria2::global::initConsole(false);
+@@ -40,6 +52,10 @@ int main(int argc, char* argv[])
+   aria2::LogFactory::reconfigure();
+ 
+   CppUnit::Test* suite = CppUnit::TestFactoryRegistry::getRegistry().makeTest();
++  if (argc > 1 && std::string(argv[1]) == "--list") {
++    dumpTestTree(suite, "");
++    return 0;
++  }
+   CppUnit::TextUi::TestRunner runner;
+   runner.addTest(suite);
+ 
+@@ -47,7 +63,7 @@ int main(int argc, char* argv[])
+       new CppUnit::CompilerOutputter(&runner.result(), std::cerr));
+ 
+   // Run the tests.
+-  bool successfull = runner.run();
++  bool successfull = argc > 1 ? runner.run(argv[1]) : runner.run();
+ 
+   return successfull ? 0 : 1;
+ }
+diff --git a/test/RequestGroupTest.cc b/test/RequestGroupTest.cc
+index fc1e107..7bd832e 100644
+--- a/test/RequestGroupTest.cc
++++ b/test/RequestGroupTest.cc
+@@ -7,15 +7,39 @@
+ #include "FileEntry.h"
+ #include "PieceStorage.h"
+ #include "DownloadResult.h"
++#include "DefaultPieceStorage.h"
++#include "DirectDiskAdaptor.h"
++#include "ByteArrayDiskWriter.h"
++#include "WrDiskCache.h"
++#include "Piece.h"
++#include "DlAbortEx.h"
++#include "error_code.h"
+ 
+ namespace aria2 {
+ 
++namespace {
++class FailingDiskWriter : public ByteArrayDiskWriter {
++public:
++  void writeData(const unsigned char* data, size_t len,
++                 int64_t offset) CXX11_OVERRIDE
++  {
++    (void)data;
++    (void)len;
++    (void)offset;
++    throw DL_ABORT_EX2("simulated write cache flush failure",
++                       error_code::FILE_IO_ERROR);
++  }
++};
++} // namespace
++
+ class RequestGroupTest : public CppUnit::TestFixture {
+ 
+   CPPUNIT_TEST_SUITE(RequestGroupTest);
+   CPPUNIT_TEST(testGetFirstFilePath);
+   CPPUNIT_TEST(testTryAutoFileRenaming);
+   CPPUNIT_TEST(testCreateDownloadResult);
++  CPPUNIT_TEST(testDropPieceStorageFlushesWriteCache);
++  CPPUNIT_TEST(testDropPieceStorageHandlesWriteFailure);
+   CPPUNIT_TEST_SUITE_END();
+ 
+ private:
+@@ -27,6 +51,8 @@ public:
+   void testGetFirstFilePath();
+   void testTryAutoFileRenaming();
+   void testCreateDownloadResult();
++  void testDropPieceStorageFlushesWriteCache();
++  void testDropPieceStorageHandlesWriteFailure();
+ };
+ 
+ CPPUNIT_TEST_SUITE_REGISTRATION(RequestGroupTest);
+@@ -147,4 +173,74 @@ void RequestGroupTest::testCreateDownloadResult()
+   }
+ }
+ 
++void RequestGroupTest::testDropPieceStorageFlushesWriteCache()
++{
++  auto ctx = std::make_shared<DownloadContext>(
++      1024, 4096, "/tmp/phase1244-drop-piece-storage.bin");
++  RequestGroup group(GroupId::create(), option_);
++  group.setDownloadContext(ctx);
++  group.initPieceStorage();
++
++  auto ps = std::dynamic_pointer_cast<DefaultPieceStorage>(group.getPieceStorage());
++  CPPUNIT_ASSERT(ps);
++
++  WrDiskCache dc(1024);
++  ps->setWrDiskCache(&dc);
++
++  auto adaptor =
++      std::dynamic_pointer_cast<DirectDiskAdaptor>(ps->getDiskAdaptor());
++  CPPUNIT_ASSERT(adaptor);
++  auto writer = std::unique_ptr<ByteArrayDiskWriter>(new ByteArrayDiskWriter());
++  auto writerPtr = writer.get();
++  adaptor->setDiskWriter(std::move(writer));
++
++  auto piece = ps->getMissingPiece(0, 1);
++  CPPUNIT_ASSERT(piece);
++  piece->updateWrCache(&dc, new unsigned char[4]{'t', 'e', 's', 't'}, 0, 4, 4,
++                       0);
++  CPPUNIT_ASSERT_EQUAL((size_t)4, dc.getSize());
++
++  group.dropPieceStorage();
++
++  CPPUNIT_ASSERT_EQUAL((size_t)0, dc.getSize());
++  CPPUNIT_ASSERT(!piece->getWrDiskCacheEntry());
++  CPPUNIT_ASSERT_EQUAL(std::string("test"), writerPtr->getString());
++}
++
++void RequestGroupTest::testDropPieceStorageHandlesWriteFailure()
++{
++  auto ctx = std::make_shared<DownloadContext>(
++      1024, 4096, "/tmp/phase1245-drop-piece-storage-failure.bin");
++  RequestGroup group(GroupId::create(), option_);
++  group.setDownloadContext(ctx);
++  group.initPieceStorage();
++
++  auto ps = std::dynamic_pointer_cast<DefaultPieceStorage>(group.getPieceStorage());
++  CPPUNIT_ASSERT(ps);
++
++  WrDiskCache dc(1024);
++  ps->setWrDiskCache(&dc);
++
++  auto adaptor =
++      std::dynamic_pointer_cast<DirectDiskAdaptor>(ps->getDiskAdaptor());
++  CPPUNIT_ASSERT(adaptor);
++  auto writer = make_unique<FailingDiskWriter>();
++  auto writerPtr = writer.get();
++  adaptor->setDiskWriter(std::move(writer));
++
++  auto piece = ps->getMissingPiece(0, 1);
++  CPPUNIT_ASSERT(piece);
++  piece->updateWrCache(&dc, new unsigned char[4]{'t', 'e', 's', 't'}, 0, 4, 4,
++                       0);
++  CPPUNIT_ASSERT_EQUAL((size_t)4, dc.getSize());
++
++  // A flush error is caught by WrDiskCacheEntry::writeToDisk(). The destroyed
++  // storage must still deregister the cache entry and leave no dangling state.
++  group.dropPieceStorage();
++
++  CPPUNIT_ASSERT_EQUAL((size_t)0, dc.getSize());
++  CPPUNIT_ASSERT(!piece->getWrDiskCacheEntry());
++  CPPUNIT_ASSERT_EQUAL(std::string(), writerPtr->getString());
++}
++
+ } // namespace aria2
+diff --git a/test/RpcMethodTest.cc b/test/RpcMethodTest.cc
+index 44bae5f..d144f9b 100644
+--- a/test/RpcMethodTest.cc
++++ b/test/RpcMethodTest.cc
+@@ -78,6 +78,7 @@ class RpcMethodTest : public CppUnit::TestFixture {
+   CPPUNIT_TEST(testChangePosition_fail);
+   CPPUNIT_TEST(testGetSessionInfo);
+   CPPUNIT_TEST(testChangeUri);
++  CPPUNIT_TEST(testChangeUri_waitingGroup);
+   CPPUNIT_TEST(testChangeUri_fail);
+   CPPUNIT_TEST(testPause);
+   CPPUNIT_TEST(testSystemMulticall);
+@@ -148,6 +149,7 @@ public:
+   void testChangePosition_fail();
+   void testGetSessionInfo();
+   void testChangeUri();
++  void testChangeUri_waitingGroup();
+   void testChangeUri_fail();
+   void testPause();
+   void testSystemMulticall();
+@@ -1222,6 +1224,67 @@ RpcRequest createChangeUriEmptyReq(a2_gid_t gid, size_t fileIndex)
+ }
+ } // namespace
+ 
++void RpcMethodTest::testChangeUri_waitingGroup()
++{
++  option_->put(PREF_SPLIT, "8");
++  auto dctx = std::make_shared<DownloadContext>(
++      1048576, 1048576,
++      option_->get(PREF_DIR) + "/phase1244-change-uri.bin");
++  dctx->getFirstFileEntry()->addUri("http://example.org/original");
++  auto group = std::make_shared<RequestGroup>(GroupId::create(), option_);
++  group->setDownloadContext(dctx);
++  e_->getRequestGroupMan()->addReservedGroup(group);
++  group->initPieceStorage();
++
++  ChangeUriRpcMethod m;
++
++  // A pause can be requested while the group is still marked active.
++  group->setState(RequestGroup::STATE_ACTIVE);
++  group->setPauseRequested(true);
++  e_->setNoWait(false);
++  auto req = createChangeUriReq(group->getGID(), 1);
++  auto adduris = List::g();
++  adduris->append("http://example.org/paused-replacement");
++  req.params->append(std::move(adduris));
++  auto res = m.execute(std::move(req), e_.get());
++  CPPUNIT_ASSERT_EQUAL(0, res.code);
++  CPPUNIT_ASSERT_EQUAL(
++      (int64_t)1, downcast<Integer>(downcast<List>(res.param)->get(1))->i());
++  // createNextCommand() sets noWait when it queues commands. It must not be
++  // called for a pause-requested group.
++  CPPUNIT_ASSERT(!e_->getNoWait());
++
++  // After unpause, the group can still be waiting for reactivation.
++  // URI changes must not schedule commands until it becomes active again.
++  group->setPauseRequested(false);
++  group->setState(RequestGroup::STATE_WAITING);
++  e_->setNoWait(false);
++  req = createChangeUriReq(group->getGID(), 1);
++  adduris = List::g();
++  adduris->append("http://example.org/waiting-replacement");
++  req.params->append(std::move(adduris));
++  res = m.execute(std::move(req), e_.get());
++  CPPUNIT_ASSERT_EQUAL(0, res.code);
++  CPPUNIT_ASSERT_EQUAL(
++      (int64_t)1, downcast<Integer>(downcast<List>(res.param)->get(1))->i());
++  CPPUNIT_ASSERT(!e_->getNoWait());
++
++  // An active, non-paused group keeps the existing behavior of scheduling
++  // a new command so the replacement URI is used immediately.
++  group->setState(RequestGroup::STATE_ACTIVE);
++  group->setPauseRequested(false);
++  e_->setNoWait(false);
++  req = createChangeUriReq(group->getGID(), 1);
++  adduris = List::g();
++  adduris->append("http://example.org/active-replacement");
++  req.params->append(std::move(adduris));
++  res = m.execute(std::move(req), e_.get());
++  CPPUNIT_ASSERT_EQUAL(0, res.code);
++  CPPUNIT_ASSERT_EQUAL(
++      (int64_t)1, downcast<Integer>(downcast<List>(res.param)->get(1))->i());
++  CPPUNIT_ASSERT(e_->getNoWait());
++}
++
+ void RpcMethodTest::testChangeUri_fail()
+ {
+   std::shared_ptr<FileEntry> files[3];
+diff --git a/test/WrDiskCacheTest.cc b/test/WrDiskCacheTest.cc
+index 855010e..b2d7c17 100644
+--- a/test/WrDiskCacheTest.cc
++++ b/test/WrDiskCacheTest.cc
+@@ -1,12 +1,17 @@
+ #include "WrDiskCache.h"
+ 
+ #include <cstring>
++#include <memory>
+ 
+ #include <cppunit/extensions/HelperMacros.h>
+ 
+ #include "TestUtil.h"
+ #include "DirectDiskAdaptor.h"
+ #include "ByteArrayDiskWriter.h"
++#include "DefaultPieceStorage.h"
++#include "DownloadContext.h"
++#include "Option.h"
++#include "Piece.h"
+ 
+ namespace aria2 {
+ 
+@@ -14,6 +19,7 @@ class WrDiskCacheTest : public CppUnit::TestFixture {
+ 
+   CPPUNIT_TEST_SUITE(WrDiskCacheTest);
+   CPPUNIT_TEST(testAdd);
++  CPPUNIT_TEST(testMarkPiecesDoneReleasesWriteCache);
+   CPPUNIT_TEST_SUITE_END();
+ 
+   std::shared_ptr<DirectDiskAdaptor> adaptor_;
+@@ -29,6 +35,7 @@ public:
+   }
+ 
+   void testAdd();
++  void testMarkPiecesDoneReleasesWriteCache();
+ };
+ 
+ CPPUNIT_TEST_SUITE_REGISTRATION(WrDiskCacheTest);
+@@ -74,4 +81,35 @@ void WrDiskCacheTest::testAdd()
+   CPPUNIT_ASSERT_EQUAL((size_t)0, dc.getSize());
+ }
+ 
++void WrDiskCacheTest::testMarkPiecesDoneReleasesWriteCache()
++{
++  WrDiskCache dc(1024);
++  auto dctx = std::make_shared<DownloadContext>(
++      1024, 4096, A2_TEST_OUT_DIR "/aria2_WrDiskCacheTest/mark-pieces-done.bin");
++  auto option = std::make_shared<Option>();
++  DefaultPieceStorage ps(dctx, option.get());
++  ps.setWrDiskCache(&dc);
++  ps.initStorage();
++
++  auto piece = ps.getMissingPiece(0, 1);
++  CPPUNIT_ASSERT(piece);
++  CPPUNIT_ASSERT(piece->getWrDiskCacheEntry());
++  piece->updateWrCache(&dc, new unsigned char[4]{'t', 'e', 's', 't'}, 0, 4, 4,
++                       0);
++  CPPUNIT_ASSERT_EQUAL((size_t)4, dc.getSize());
++
++  std::weak_ptr<Piece> weakPiece(piece);
++  piece.reset();
++  ps.markPiecesDone(0);
++  CPPUNIT_ASSERT(weakPiece.expired());
++
++  // Adding another entry forces the cache set to compare its existing
++  // entries. A released Piece must no longer leave a dangling cache pointer.
++  auto nextPiece = std::make_shared<Piece>(1, 1024);
++  nextPiece->initWrCache(&dc, ps.getDiskAdaptor());
++  CPPUNIT_ASSERT_EQUAL((size_t)0, dc.getSize());
++  nextPiece->releaseWrCache(&dc);
++  CPPUNIT_ASSERT_EQUAL((size_t)0, dc.getSize());
++}
++
+ } // namespace aria2

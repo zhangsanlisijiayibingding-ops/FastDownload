@@ -1,0 +1,62 @@
+# ============================================================
+# FastDownload aria2 configuration (generated; do not commit)
+# RPC is bound to loopback only. The RPC secret is injected by
+# scripts/Install-FastDownload.ps1 and is never stored in git.
+# ============================================================
+
+# --- RPC / security ---
+enable-rpc=true
+rpc-listen-all=false
+rpc-allow-origin-all=false
+rpc-listen-port=__RPC_PORT__
+rpc-secret=__RPC_SECRET__
+rpc-max-request-size=16M
+rpc-secure=false
+
+# --- Download destination ---
+dir=__DOWNLOAD_DIR__
+
+# --- Network ---
+# This machine advertises unreachable IPv6 routes; aria2 1.37 otherwise fails
+# HTTPS hosts such as Cloudflare with WSAENETUNREACH. RPC stays on IPv4 loopback.
+disable-ipv6=true
+
+# --- Connections / concurrency ---
+max-concurrent-downloads=3
+split=8
+max-connection-per-server=8
+min-split-size=10M
+max-tries=5
+retry-wait=3
+timeout=30
+connect-timeout=10
+max-file-not-found=3
+max-resume-failure-tries=0
+
+# --- Resume / session persistence ---
+continue=true
+auto-file-renaming=true
+allow-overwrite=false
+file-allocation=none
+disk-cache=32M
+remote-time=true
+content-disposition-default-utf8=true
+
+# --- Session ---
+input-file=__SESSION_FILE__
+save-session=__SESSION_FILE__
+save-session-interval=30
+force-save=false
+
+# --- Scope limits ---
+follow-torrent=false
+seed-time=0
+enable-dht=false
+bt-enable-lpd=false
+enable-peer-exchange=false
+
+# --- Logging (protected data ACL; keep log level minimal) ---
+log-level=error
+console-log-level=error
+summary-interval=0
+user-agent=FastDownload/1.1 (aria2)
