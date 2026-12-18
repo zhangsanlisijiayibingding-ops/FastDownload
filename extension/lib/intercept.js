@@ -1,6 +1,7 @@
 import { redactError, redactText, redactUrl, urlFingerprint } from './privacy.js';
 import { COMPLETION_STATES, verifyTaskFiles } from './verification.js';
 import { classifyAria2AuthError } from './site-auth.js';
+import { withDecodedUrlFileName } from './filename.js';
 
 export const DEFAULT_INTERCEPT_POLICY = Object.freeze({
   // Discovery window: how long to wait for the first byte before giving up and
@@ -510,6 +511,7 @@ export async function interceptDownload({
   url,
   client,
   options = {},
+  contentDisposition = '',
   downloads,
   pending,
   markSubmitted = async () => {},
@@ -694,7 +696,7 @@ export async function interceptDownload({
       let submitError = null;
       await pending.set(downloadId, { stage: 'submitting', completionState: COMPLETION_STATES.QUEUED, urlHash, gid: null });
       try {
-        gid = await client.addUri([url], options);
+        gid = await client.addUri([url], withDecodedUrlFileName(url, options, { contentDisposition }));
       } catch (error) {
         submitError = error;
       }

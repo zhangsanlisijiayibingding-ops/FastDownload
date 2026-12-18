@@ -4,12 +4,12 @@
 
 ## 1. 加载扩展
 
-> 普通用户：先按 `README.md` 的“安装”章节运行 Windows 配套安装包启动本机 aria2，再从 Microsoft Edge 扩展商店安装 **FastDownload 1.1.0**（Store ID `0RDCKF410B1K`）。以下开发者模式步骤仅用于本地测试或回滚。
+> 普通用户：先按 `README.md` 的“安装”章节运行 Windows 配套安装包启动本机 aria2，再从 Microsoft Edge 扩展商店安装 **FastDownload 1.1.1**（Store ID `0RDCKF410B1K`）。以下开发者模式步骤仅用于本地测试或回滚。
 
 ### Edge（扩展商店）
 
 1. 打开 Microsoft Edge 扩展商店中的 FastDownload 页面（`https://microsoftedge.microsoft.com/addons/detail/mfcdlgoeofmeagflclgafbfbfclbhaio`）。
-2. 点击 **获取** 并确认添加；或打开 `edge://extensions`，在已安装扩展列表确认 **FastDownload 1.1.0** 已启用。
+2. 点击 **获取** 并确认添加；或打开 `edge://extensions`，在已安装扩展列表确认 **FastDownload 1.1.1** 已启用。
 3. 打开扩展设置页，填入本机安装器生成的 RPC Secret 并点击 **测试连接**。
 
 ### Edge（开发者本地加载）
@@ -26,7 +26,7 @@
 2. 开启右上角 **开发者模式**。
 3. 点击 **加载已解压的扩展程序**。
 4. 选择安装目录下的 `extension`，通常为 `%LOCALAPPDATA%\FastDownload\extension`。
-5. 确认扩展卡片显示 **FastDownload 1.1.0**，没有红色错误。
+5. 确认扩展卡片显示 **FastDownload 1.1.1**，没有红色错误。
 
 > Chrome 稳定版可能不接受命令行 `--load-extension` 自动加载第三方扩展，这是浏览器的
 > 安全限制；手动加载流程不受影响。

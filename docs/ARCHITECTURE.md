@@ -27,7 +27,11 @@
 - `lib/intercept.js`：浏览器/aria2 状态机、监控、完成清理和失败恢复。
 - `lib/privacy.js`：URL 脱敏、错误清洗和 SHA-256 指纹。
 - `popup.html/js`：任务列表、批量链接、暂停/继续/取消。
-- `options.html/js`：RPC 地址/Secret、下载参数、智能连接数和自动接管开关。
+- `options.html/js`：RPC 地址/Secret、下载参数（含默认关闭的“保留服务器文件修改时间”）、智能连接数和自动接管开关。
+- `lib/filename.js`：对 URL 最后路径段的 percent-encoding 做通用解码与 Windows 安全规范化（截断时保留扩展名）；仅在存在可解码文件名时传递 aria2 `out` 选项，普通未编码 URL 保持 aria2 原生命名规则；若已观察到服务器 `Content-Disposition` 文件名（`contentDispositionFileName`），则抑制 `out` 让服务器文件名优先。
+- `lib/site-auth.js`：带站点规则的预检结果透传 `Content-Disposition`；对已有 host 权限的公开 origin（本地回环或用户授权站点），当 URL 需要解码文件名时做一次匿名 `Range: bytes=0-0` 预检读取该响应头；无权限 origin 不发起额外请求。`popup.js`/`background.js`/`intercept.js` 将结果传入 `withDecodedUrlFileName`。
+- 内置 aria2 1.37.0 补丁：`util::getContentDispositionFilename` 在 `content-disposition-default-utf8=true` 且为普通 `filename=` 参数时，对有效百分号编码序列做 UTF-8 解码（拒绝 NUL、无效 UTF-8），随后继续拒绝路径分隔符与目录穿越；修复 LiblibAI CDN 等服务器返回编码文件名的问题。
+- 修改时间：`downloadOptions` 默认传 `remote-time=false`（本地下载时间），仅在用户开启“保留服务器文件修改时间”时传 `true`；配置模板默认值同样为 `remote-time=false`。
 - `lib/aria2.js`：无第三方依赖的 JSON-RPC 客户端。
 - `lib/settings.js`：默认设置、回环地址校验、任务参数。
 - `lib/adaptive.js`：吞吐量采样、连接数探测、回退、降速收缩和服务器连接上限检测。

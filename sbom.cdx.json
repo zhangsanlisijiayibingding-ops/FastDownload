@@ -13,13 +13,13 @@
       "version": "1.37.0",
       "purl": "pkg:generic/aria2@1.37.0?build=fastdownload-phase1244",
       "hashes": [
-        { "alg": "SHA-256", "content": "094f77495f474929c19902efa0cbf4406edf3331cf51fd1a363dbc5713592864" }
+        { "alg": "SHA-256", "content": "79cb8706019ae0be40d33aeb81a943ecefdcd4f9ab9fab675ac97e131991f389" }
       ],
       "licenses": [{ "license": { "id": "GPL-2.0-or-later" } }]
     }
   },
   "components": [
-    { "type": "library", "bom-ref": "pkg:generic/aria2@1.37.0", "name": "aria2", "version": "1.37.0", "purl": "pkg:generic/aria2@1.37.0", "licenses": [{ "license": { "id": "GPL-2.0-or-later" } }], "properties": [{ "name": "source_commit", "value": "02f2d0d8472b3c38c29b4dba8c75ebd5fdd2899a" }, { "name": "patch_sha256", "value": "2f35c9a39d15aa2b6e2ea954cfa6cca0ab72f6c964de90d584a158c7d61f32ff" }] },
+    { "type": "library", "bom-ref": "pkg:generic/aria2@1.37.0", "name": "aria2", "version": "1.37.0", "purl": "pkg:generic/aria2@1.37.0", "licenses": [{ "license": { "id": "GPL-2.0-or-later" } }], "properties": [{ "name": "source_commit", "value": "02f2d0d8472b3c38c29b4dba8c75ebd5fdd2899a" }, { "name": "patch_sha256", "value": "3400405501a60da7cff5222b895870717046eb0316401745485ed0985ad03c79" }] },
     { "type": "library", "bom-ref": "pkg:generic/wslay@1.1.1", "name": "wslay", "version": "1.1.1", "licenses": [{ "license": { "name": "MIT" } }] },
     { "type": "library", "bom-ref": "pkg:generic/expat@2.11.0", "name": "expat", "version": "2.11.0", "purl": "pkg:generic/expat@2.11.0", "licenses": [{ "license": { "name": "MIT" } }], "properties": [{ "name": "package", "value": "mingw-w64-x86_64-expat 2.11.0-1" }] },
     { "type": "library", "bom-ref": "pkg:generic/sqlite@3.55.0", "name": "sqlite", "version": "3.55.0", "purl": "pkg:generic/sqlite@3.55.0", "licenses": [{ "license": { "name": "Public Domain" } }], "properties": [{ "name": "package", "value": "mingw-w64-x86_64-sqlite 3.55.0-1" }] },

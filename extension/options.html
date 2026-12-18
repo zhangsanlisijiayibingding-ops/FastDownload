@@ -88,6 +88,13 @@
             <span>建议</span>
             <p>默认 8 连接 / 8 分片适合大多数 HTTP 服务器；服务器限速时提高连接数通常没有帮助。</p>
           </div>
+          <label class="option-check span-2" for="preserveRemoteTime">
+            <input id="preserveRemoteTime" type="checkbox">
+            <span>
+              <strong>保留服务器文件修改时间</strong>
+              <small>默认关闭：下载文件使用本地当前时间。开启后，若服务器提供文件时间（如 Last-Modified），则保留服务器的修改时间。</small>
+            </span>
+          </label>
         </div>
       </section>
 

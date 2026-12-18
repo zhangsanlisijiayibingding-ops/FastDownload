@@ -55,14 +55,14 @@
 - Windows 10/11 x64
 - PowerShell 7.6 LTS（正式支持目标；安装器与运行脚本使用 `#requires -Version 7.6`；Windows PowerShell 5.1 不支持；其他 PowerShell 7 版本未经验证，不作为生产部署目标）
 - Chrome 120+ 或 Edge 120+（Manifest V3）
-- **配套下载引擎**：Windows 安装包已内置 FastDownload-patched aria2 1.37.0（`aria2c.exe`，`NotSigned`，SHA-256 `094F77495F474929C19902EFA0CBF4406EDF3331CF51FD1A363DBC5713592864`），不依赖开发者电脑路径；如果直接运行源码目录且缺少 `payload\aria2c.exe`，安装器才会回退到 GitHub Releases 下载官方 aria2 1.37.0 并校验 SHA-256。
+- **配套下载引擎**：Windows 安装包已内置 FastDownload-patched aria2 1.37.0（`aria2c.exe`，`NotSigned`，SHA-256 `79CB8706019AE0BE40D33AEB81A943ECEFDCD4F9AB9FAB675AC97E131991F389`），不依赖开发者电脑路径；如果直接运行源码目录且缺少 `payload\aria2c.exe`，安装器才会回退到 GitHub Releases 下载官方 aria2 1.37.0 并校验 SHA-256。
 - 测试/开发需要 Node.js 22+ 和 Edge（见 [docs/TESTING.md](docs/TESTING.md)）
 
 ## 安装
 
 ### 普通用户（推荐）
 
-1. 下载并解压 `FastDownload-1.1.0-windows-x64-installer.zip`。
+1. 从 [FastDownload 1.1.1 发布页](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.1.1) 下载并解压 [FastDownload-1.1.1-windows-x64-installer.zip](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/download/v1.1.1/FastDownload-1.1.1-windows-x64-installer.zip)；完整性校验见 [SHA256SUMS.txt](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/download/v1.1.1/SHA256SUMS.txt)。
 2. 安装 PowerShell 7.6 LTS（Windows 不自带；可从 Microsoft 官方页面获取）。
 3. 解压目录中双击 `Install-FastDownload.cmd`（或在该目录用 PowerShell 7 运行）：
 
@@ -95,7 +95,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-FastDownload.ps1
 
 ### Edge（扩展商店）
 
-在 Microsoft Edge 扩展商店安装 **FastDownload 1.1.0**（Store ID `0RDCKF410B1K`，扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio`）。扩展更新由 Edge 扩展商店管理；安装后先在 Windows 上运行配套安装包启动本机 aria2，再在扩展设置页填入 RPC Secret。
+在 Microsoft Edge 扩展商店安装 **FastDownload 1.1.1**（Store ID `0RDCKF410B1K`，扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio`）。扩展更新由 Edge 扩展商店管理；安装后先在 Windows 上运行配套安装包启动本机 aria2，再在扩展设置页填入 RPC Secret。
 
 ### Chrome / 本地开发版
 
@@ -125,6 +125,15 @@ pwsh -NoProfile -File "$env:LOCALAPPDATA\FastDownload\scripts\Show-Secret.ps1"
 5. 清空剪贴板（可选但推荐）。
 
 不要将 Secret 发到聊天、截图、网页或代码仓库。
+
+## 文件名与修改时间（1.1.1）
+
+- URL 最后路径段包含 percent-encoding（任意语言字符、空格、符号等）时，扩展会解码并安全规范化文件名后交给 aria2，不再把 `%E8...` 编码串保存到磁盘。普通未编码地址保持 aria2 原生命名行为；非法 Windows 字符会替换为 `_`，保留设备名会加前缀，过长名称会截断并保留扩展名（如 `.bin`、`.safetensors`），路径穿越输入会被安全处理。
+- 服务器返回 `Content-Disposition` 文件名时优先使用服务器文件名，不用 URL 解码名覆盖；对于已有 host 权限的 origin（本地回环或用户已授权的站点）会在提交前做一次不携带凭据的匿名 `Range: bytes=0-0` 预检来尊重该响应头，其他站点仍按 URL 解码名保存。
+- 内置 aria2 1.37.0 在 `content-disposition-default-utf8=true` 下对普通 `filename=` 参数的百分号编码（如 LiblibAI CDN 的 `attachment;filename=%E9%BA%A6...`）做通用 UTF-8 解码，并拒绝 NUL、无效 UTF-8、路径分隔符与目录穿越。
+- 新用户默认使用**本地下载时间**；设置页“下载参数”中的 **保留服务器文件修改时间** 选项默认关闭。开启后，新任务才会保留服务器返回的 `Last-Modified` 等文件时间。无需手动修改 `aria2.conf` 或执行终端命令。
+- 从 1.1.0 升级时，安装器会更新配置模板；即使旧 `aria2.conf` 暂时仍为 `remote-time=true`，扩展也会为每个新任务传递 `remote-time=false`，因此升级后新下载依然默认显示本地时间。
+- **请同时升级 Windows 下载引擎和 Edge 浏览器扩展至 1.1.1**，才能获得完整的文件名修复（URL percent-encoding、服务器 `Content-Disposition` 文件名解码与默认本地下载时间）；仅升级其中一端时，未升级的一端仍可能保留旧行为。
 
 ## 智能连接数（可选）
 
@@ -299,6 +308,9 @@ node .\tests\Test-Manifest.mjs
 # 会话快照刷新专项：active/waiting/paused 不触碰，空闲时清理签名快照，真实 aria2 重启续传
 node .\tests\Test-Session-Snapshot.mjs
 
+# 1.1.1 文件名解码与修改时间专项：通用 percent-encoding、真实 aria2 本地时间/保留服务器时间
+node .\tests\Test-FilenameAndTime.mjs
+
 # 卸载路径与 ShouldProcess
 pwsh -NoProfile -File .\tests\Test-UninstallPath.ps1
 
@@ -333,10 +345,13 @@ FastDownload 为个人业余免费开源项目，采用不定期维护方式。
 
 ## 当前版本
 
-- 正式发布版本：**1.1.0**
-- Manifest / VERSION / 安装器版本：`1.1.0`
-- 配套 aria2：1.37.0（FastDownload-patched 1.37.0，NotSigned，SHA-256 `094F77495F474929C19902EFA0CBF4406EDF3331CF51FD1A363DBC5713592864`）
-- 正式发布包：`FastDownload-1.1.0-edge-extension.zip`、`FastDownload-1.1.0-windows-x64-installer.zip`、`FastDownload-1.1.0-source.zip` 与 `SHA256SUMS.txt`（版本说明与合规材料见发布目录随附文档）
+- 当前版本：**1.1.1**
+- Manifest / VERSION / 安装器版本：`1.1.1`
+- 配套 aria2：1.37.0（FastDownload-patched 1.37.0，NotSigned，SHA-256 `79CB8706019AE0BE40D33AEB81A943ECEFDCD4F9AB9FAB675AC97E131991F389`）
+- 发布页：[FastDownload 1.1.1](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.1.1)
+- Windows 安装包：[FastDownload-1.1.1-windows-x64-installer.zip](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/download/v1.1.1/FastDownload-1.1.1-windows-x64-installer.zip)
+- 校验文件：[SHA256SUMS.txt](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/download/v1.1.1/SHA256SUMS.txt)
+- 发布包：`FastDownload-1.1.1-edge-extension.zip`、`FastDownload-1.1.1-windows-x64-installer.zip`、`FastDownload-1.1.1-source.zip` 与 `SHA256SUMS.txt`（版本说明与合规材料见 [v1.1.1 Release](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.1.1) 随附文档）
 
 ## 许可
 

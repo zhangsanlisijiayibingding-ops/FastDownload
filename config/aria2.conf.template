@@ -39,7 +39,9 @@ auto-file-renaming=true
 allow-overwrite=false
 file-allocation=none
 disk-cache=32M
-remote-time=true
+# Default false: use local download time. The extension setting can opt into
+# preserving server Last-Modified times per task.
+remote-time=false
 content-disposition-default-utf8=true
 
 # --- Session ---
@@ -59,4 +61,4 @@ enable-peer-exchange=false
 log-level=error
 console-log-level=error
 summary-interval=0
-user-agent=FastDownload/1.1 (aria2)
+user-agent=FastDownload/1.1.1 (aria2)

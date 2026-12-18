@@ -80,6 +80,41 @@ index f4c5ffe..433ad70 100644
  #include "TLSContext.h"
  #include "DlAbortEx.h"
  
+diff --git a/src/util.cc b/src/util.cc
+index 07502c0..7cc5363 100644
+--- a/src/util.cc
++++ b/src/util.cc
+@@ -1587,6 +1587,30 @@ std::string getContentDispositionFilename(const std::string& header,
+   else {
+     res.assign(cdval.data(), rv);
+   }
++  // Some servers percent-encode a plain filename= value instead of using
++  // RFC 5987 filename*. Browsers decode these sequences; mirror that
++  // behavior in UTF-8 mode, validating the result before accepting it.
++  if (!charset && defaultUTF8 && res.find('%') != std::string::npos) {
++    std::string decoded = percentDecode(res.begin(), res.end());
++    uint32_t dfa_state = UTF8_ACCEPT;
++    uint32_t dfa_code = 0;
++    bool valid_utf8 = true;
++    for (std::string::const_iterator i = decoded.begin();
++         i != decoded.end(); ++i) {
++      unsigned char ch = static_cast<unsigned char>(*i);
++      if (ch == 0) {
++        valid_utf8 = false;
++        break;
++      }
++      if (utf8dfa(&dfa_state, &dfa_code, ch) == UTF8_REJECT) {
++        valid_utf8 = false;
++        break;
++      }
++    }
++    if (valid_utf8 && dfa_state == UTF8_ACCEPT) {
++      res.swap(decoded);
++    }
++  }
+   if (!detectDirTraversal(res) &&
+       res.find_first_of("/\\") == std::string::npos) {
+     return res;
 diff --git a/test/AllTest.cc b/test/AllTest.cc
 index f869e55..5ba3a54 100644
 --- a/test/AllTest.cc

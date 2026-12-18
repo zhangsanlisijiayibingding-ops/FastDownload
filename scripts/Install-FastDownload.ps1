@@ -23,8 +23,8 @@ $Aria2Url = 'https://github.com/aria2/aria2/releases/download/release-1.37.0/ari
 $Aria2Sha256 = '67D015301EEF0B612191212D564C5BB0A14B5B9C4796B76454276A4D28D9B288'
 # Fixed release-candidate identity for non-isolated installs. Test overrides are
 # accepted only together with -IsolatedTest and are never packaged for release.
-$ReleaseAria2CandidateSha256 = '094f77495f474929c19902efa0cbf4406edf3331cf51fd1a363dbc5713592864'
-$ReleaseAria2PatchSha256 = '2f35c9a39d15aa2b6e2ea954cfa6cca0ab72f6c964de90d584a158c7d61f32ff'
+$ReleaseAria2CandidateSha256 = '79cb8706019ae0be40d33aeb81a943ecefdcd4f9ab9fab675ac97e131991f389'
+$ReleaseAria2PatchSha256 = '3400405501a60da7cff5222b895870717046eb0316401745485ed0985ad03c79'
 if (-not $IsolatedTest -and (
     $PSBoundParameters.ContainsKey('Aria2CandidatePath') -or
     $PSBoundParameters.ContainsKey('Aria2CandidateSha256') -or
@@ -234,7 +234,7 @@ else {
     if (Test-Path -LiteralPath (Join-Path $SourceRoot 'docs')) {
         # Ship only user-facing documentation; internal phase/audit notes stay
         # in the release evidence directory and are not installed on disk.
-        foreach ($docName in @('ARCHITECTURE.md', 'MANUAL-STEPS.md', 'TESTING.md', 'PRIVACY-PERMISSIONS.md', 'PRIVACY-POLICY.md', 'RELEASE-NOTES-1.1.0.md', 'VPN-PROXY.md', 'FAQ-TROUBLESHOOTING.md', 'UNSIGNED-BINARY-NOTICE.md', 'EDGE-LOCAL-UPGRADE.md')) {
+        foreach ($docName in @('ARCHITECTURE.md', 'MANUAL-STEPS.md', 'TESTING.md', 'PRIVACY-PERMISSIONS.md', 'PRIVACY-POLICY.md', 'RELEASE-NOTES-1.1.0.md', 'RELEASE-NOTES-1.1.1.md', 'VPN-PROXY.md', 'FAQ-TROUBLESHOOTING.md', 'UNSIGNED-BINARY-NOTICE.md', 'EDGE-LOCAL-UPGRADE.md')) {
             $srcDoc = Join-Path $SourceRoot "docs\$docName"
             if (Test-Path -LiteralPath $srcDoc) {
                 Copy-Item -LiteralPath $srcDoc -Destination (Join-Path $Root 'docs') -Force
@@ -347,7 +347,7 @@ else {
 
 $manifest = [ordered]@{
     product          = 'FastDownload'
-    version          = '1.1.0'
+    version          = '1.1.1'
     installedAt      = (Get-Date).ToString('o')
     installDir       = $Root
     extensionDir     = (Join-Path $Root 'extension')

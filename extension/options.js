@@ -19,6 +19,7 @@ const maxConnection = $('#maxConnection');
 const minSplitSize = $('#minSplitSize');
 const autoIntercept = $('#autoIntercept');
 const adaptiveConnections = $('#adaptiveConnections');
+const preserveRemoteTime = $('#preserveRemoteTime');
 const permissionState = $('#permissionState');
 const permissionHint = $('#permissionHint');
 const heroStatus = $('#heroStatus');
@@ -63,6 +64,7 @@ function populate(values) {
   minSplitSize.value = values.minSplitSize;
   autoIntercept.checked = Boolean(values.autoIntercept);
   adaptiveConnections.checked = Boolean(values.adaptiveConnections);
+  preserveRemoteTime.checked = values.preserveRemoteTime === true;
 }
 
 async function refreshPermissionUi() {
@@ -135,7 +137,8 @@ async function onSave() {
       maxConnectionPerServer: Number(maxConnection.value),
       minSplitSize: minSplitSize.value,
       autoIntercept: wantsAuto,
-      adaptiveConnections: adaptiveConnections.checked
+      adaptiveConnections: adaptiveConnections.checked,
+      preserveRemoteTime: preserveRemoteTime.checked
     });
     settings = next;
     populate(next);
@@ -342,7 +345,7 @@ async function init() {
     siteAuthToken.placeholder = '粘贴个人 API Token';
     setSiteAuthMessage('');
   });
-  for (const input of [rpcUrl, rpcSecret, downloadDir, split, maxConnection, minSplitSize, adaptiveConnections]) {
+  for (const input of [rpcUrl, rpcSecret, downloadDir, split, maxConnection, minSplitSize, adaptiveConnections, preserveRemoteTime]) {
     input.addEventListener('input', () => setSaveHint('有未保存的修改'));
     input.addEventListener('change', () => setSaveHint('有未保存的修改'));
   }
@@ -365,6 +368,7 @@ async function init() {
     split.value = String(DEFAULT_SETTINGS.split);
     maxConnection.value = String(DEFAULT_SETTINGS.maxConnectionPerServer);
     minSplitSize.value = DEFAULT_SETTINGS.minSplitSize;
+    preserveRemoteTime.checked = DEFAULT_SETTINGS.preserveRemoteTime === true;
     setSaveHint('已恢复参数默认值，点击保存后生效');
   });
   saveButton.addEventListener('click', () => onSave());

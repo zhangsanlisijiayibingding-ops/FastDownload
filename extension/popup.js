@@ -1,5 +1,6 @@
 import { Aria2Client } from './lib/aria2.js';
 import { loadSettings, downloadOptions, checksumOptions, markSubmitted } from './lib/settings.js';
+import { withDecodedUrlFileName } from './lib/filename.js';
 import { redactText } from './lib/privacy.js';
 import { loadSiteAuthRules, resolveAuthorizedDownload, classifyAria2AuthError } from './lib/site-auth.js';
 import { refreshPausedLink } from './lib/link-refresh.js';
@@ -489,7 +490,7 @@ async function addUrls() {
       addButton.textContent = `添加中 ${i + 1}/${urls.length}`;
       let resolved;
       try {
-        resolved = await resolveAuthorizedDownload(url, { rules });
+        resolved = await resolveAuthorizedDownload(url, { rules, checkContentDisposition: true });
       } catch (error) {
         resolved = {
           ok: false,
@@ -516,7 +517,14 @@ async function addUrls() {
         continue;
       }
       try {
-        const gid = await client.addUri([targetUrl], downloadOptions(settings, { ...integrityOptions, ...(resolved.options || {}) }));
+        const gid = await client.addUri(
+          [targetUrl],
+          withDecodedUrlFileName(
+            targetUrl,
+            downloadOptions(settings, { ...integrityOptions, ...(resolved.options || {}) }),
+            { contentDisposition: resolved.contentDisposition || '' }
+          )
+        );
         if (settings.adaptiveConnections) {
           const registration = await chrome.runtime.sendMessage({ type: 'fastdownload:register-adaptive-task', gid }).catch(() => null);
           if (!registration?.ok) failures.push('Task added, but adaptive registration failed');

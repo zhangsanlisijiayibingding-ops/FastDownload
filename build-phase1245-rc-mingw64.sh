@@ -11,7 +11,7 @@ SRC="$ROOT/aria2-upstream"
 BUILD="$ROOT/build-rc-mingw64"
 RC="$ROOT/rc"
 JOBS="${JOBS:-4}"
-EXPECTED_COMMIT="02f2d0d8472b3c38c29b4dba8c75ebd5fdd2899a"
+EXPECTED_COMMIT="995b5fa29d9671287716b70dfe453874535c3ab8"
 
 mkdir -p "$RC/licenses"
 COMMIT="$(git -C "$SRC" rev-parse HEAD)"

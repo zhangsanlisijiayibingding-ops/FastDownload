@@ -1,15 +1,15 @@
-# FastDownload 1.1.0 — 对应源码、构建脚本与 GPL/依赖交付说明
+# FastDownload 1.1.1 — 对应源码、构建脚本与 GPL/依赖交付说明
 
 ## 1. 发布身份
 
-- FastDownload 正式发布版本：`1.1.0`（随 Windows 安装包 `FastDownload-1.1.0-windows-x64-installer.zip` 与源码包分发；内部 RC 证据/日志不进入公开包）
+- FastDownload 正式发布版本：`1.1.1`（随 Windows 安装包 `FastDownload-1.1.1-windows-x64-installer.zip` 与源码包分发；内部 RC 证据/日志不进入公开包）
 - 产品：`FastDownload-patched aria2 1.37.0`（`aria2c.exe` / 安装包 `payload/aria2c.exe`）
 - 上游：`aria2/aria2` tag `release-1.37.0`，commit `02f2d0d8472b3c38c29b4dba8c75ebd5fdd2899a`
 - 修改补丁（SHA-256）：
-  - `patches/phase1244-core-fix.patch`：`2f35c9a39d15aa2b6e2ea954cfa6cca0ab72f6c964de90d584a158c7d61f32ff`
-  - `patches/phase1244-all.patch`：包含核心修复、构建 shim 与测试运行器调整
+  - `patches/phase1244-core-fix.patch`：`3400405501a60da7cff5222b895870717046eb0316401745485ed0985ad03c79`
+  - `patches/phase1244-all.patch`：包含核心修复、Content-Disposition 百分号解码、构建 shim 与测试运行器调整（SHA-256 `4376f737a5a231882c83cbe9c025d6aeb976baabbd882bcdffc2750d1c7269ee`）
   - `patches/phase1244-build-harness.patch`：测试筛选运行器
-- 候选二进制 SHA-256：`094f77495f474929c19902efa0cbf4406edf3331cf51fd1a363dbc5713592864`
+- 候选二进制 SHA-256：`79cb8706019ae0be40d33aeb81a943ecefdcd4f9ab9fab675ac97e131991f389`
 - 二进制大小：`11346432` 字节；签名状态：`NotSigned`（无合法代码签名证书，未购买、未伪造）
 - 许可证：aria2 为 GNU GPL v2 或更高版本（GPL-2.0-or-later），文本见 `licenses/aria2/COPYING`、`licenses/aria2/LICENSE.OpenSSL`
 
@@ -18,8 +18,8 @@
 本目录提供完整的、与候选二进制对应的源码归档：
 
 - `source/aria2-1.37.0-fastdownload-phase1244.tar.gz`
-- SHA-256：`E1ACF79A077695C86CF8A192A3B3C01B923BE9AFA7444E3F7ECE38E4F4609B1B`
-- 内容：`aria2-upstream` 中全部受 Git 跟踪文件的当前工作副本（含 Phase 12.4.4 修复与 `WinTLSContext.h` 构建 shim）、`FASTDOWNLOAD-PATCHES/`（全部补丁）、`build-phase1245-rc-mingw64.sh`（Windows 构建脚本）。
+- SHA-256：`0D45F4862C06D618BF6A301B55C21B1E4A060F77BA190F0EAA3E04D577E99BE2`
+- 内容：`aria2-upstream` 中全部受 Git 跟踪文件的当前工作副本（含 Phase 12.4.4 修复、Content-Disposition 百分号解码修复、`WinTLSContext.h` 构建 shim）、`FASTDOWNLOAD-PATCHES/`（全部补丁）、`build-phase1245-rc-mingw64.sh`（Windows 构建脚本）。本地修复提交：`130e5ccae4377cc701aa8285548261652704861f`、`995b5fa29d9671287716b70dfe453874535c3ab8`。
 - 说明：源码归档按“已修改的工作树”打包，可直接用于构建；上游 `02f2d0d...` 加全部补丁也可得到等价源码。
 
 ## 3. Windows x64 构建步骤
@@ -64,7 +64,7 @@ make -C src -j4 aria2c.exe
 
 - GPL/LGPL 组件（aria2、GMP 双许可、GCC Runtime Library Exception）：
   - 本项目发布的二进制是 GPL-2.0-or-later 的修改版 aria2；任何再分发必须同时附带本源码归档/补丁/构建脚本及许可证文本，或提供有效的书面源码获取要约。
-  - FastDownload 1.1.0 发布包内已包含 `source/`、`patches/`、`build-phase1245-rc-mingw64.sh` 与 `licenses/`，随 Windows 安装包与源码包一并交付；公开源码仓库/发布页面未在本阶段更新，若后续需要公开托管源码归档或创建 Release，须另行授权，不得以未更新的远端仓库替代随包提供的 GPL 源码材料。
+  - FastDownload 1.1.1 发布包内已包含 `source/`、`patches/`、`build-phase1245-rc-mingw64.sh` 与 `licenses/`，随 Windows 安装包与源码包一并交付；公开源码仓库/发布页面未在本阶段更新，若后续需要公开托管源码归档或创建 Release，须另行授权，不得以未更新的远端仓库替代随包提供的 GPL 源码材料。
 - 其他依赖源码可从各自上游或 MSYS2 源码包获取：
   - expat <https://github.com/libexpat/libexpat>（MIT）
   - SQLite <https://www.sqlite.org/copyright.html>（Public Domain）

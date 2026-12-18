@@ -1,3 +1,5 @@
+import { contentDispositionFileName, decodedUrlFileName } from './filename.js';
+
 // Optional per-site API authorization for downloads that require a token.
 //
 // Security invariants (Phase 13.2.1 credential audit):
@@ -438,6 +440,31 @@ async function readPreflight(fetchImpl, url, headers, timeoutMs) {
   }
 }
 
+function dispositionField(info) {
+  const header = String(info?.contentDisposition || '');
+  return contentDispositionFileName(header) ? { contentDisposition: header } : {};
+}
+
+async function probePublicContentDisposition(url, { fetchImpl, permissions, timeoutMs }) {
+  if (typeof fetchImpl !== 'function' || !decodedUrlFileName(url)) return '';
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return '';
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+  if (!(await originPermissionGranted(permissions, parsed.origin))) return '';
+  const limit = Math.min(Math.max(1000, Number(timeoutMs) || 6000), 6000);
+  const result = await readPreflight(fetchImpl, url, { Accept: '*/*', Range: 'bytes=0-0' }, limit);
+  if (result.error) return '';
+  const info = result.response;
+  if (!info || info.status < 200 || info.status >= 300) return '';
+  if (isHtmlContentType(info.contentType) || looksLikeLoginUrl(info.finalUrl)) return '';
+  const header = String(info.contentDisposition || '');
+  return contentDispositionFileName(header) ? header : '';
+}
+
 function describeNetworkError(errors = []) {
   const code = errors.find((item) => /^net::ERR_[A-Z0-9_]+$/.test(String(item || '')));
   if (!code) return '';
@@ -506,7 +533,8 @@ export async function resolveAuthorizedDownload(url, {
   rules = null,
   fetchImpl = globalThis.fetch,
   permissions = globalThis.chrome?.permissions,
-  timeoutMs = 15000
+  timeoutMs = 15000,
+  checkContentDisposition = false
 } = {}) {
   const parsed = parseHttpUrl(url);
   if (!parsed) {
@@ -515,6 +543,10 @@ export async function resolveAuthorizedDownload(url, {
   const activeRules = rules ?? await loadSiteAuthRules();
   const rule = findSiteAuthRule(activeRules, url);
   if (!rule) {
+    if (checkContentDisposition) {
+      const header = await probePublicContentDisposition(url, { fetchImpl, permissions, timeoutMs });
+      if (header) return { ok: true, url, options: {}, mode: 'public', contentDisposition: header };
+    }
     return { ok: true, url, options: {}, mode: 'public' };
   }
   if (typeof fetchImpl !== 'function') {
@@ -575,7 +607,8 @@ export async function resolveAuthorizedDownload(url, {
         options: {},
         mode: anonymousFinal.origin === rule.origin ? 'public' : 'public-redirect',
         finalOrigin: anonymousFinal.origin,
-        status: anonymous.result.response.status
+        status: anonymous.result.response.status,
+        ...dispositionField(anonymous.result.response)
       };
     }
   }
@@ -636,7 +669,8 @@ export async function resolveAuthorizedDownload(url, {
       options: {},
       mode: 'redirect',
       finalOrigin: firstOrigin,
-      status: first.status
+      status: first.status,
+      ...dispositionField(first)
     };
   }
 
@@ -656,7 +690,8 @@ export async function resolveAuthorizedDownload(url, {
           options: {},
           mode: secondFinal.origin === rule.origin ? 'anonymous-same-origin' : 'redirect',
           finalOrigin: secondFinal.origin,
-          status: recheck.response.status
+          status: recheck.response.status,
+          ...dispositionField(recheck.response)
         };
       }
     }

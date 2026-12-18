@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1 - 2026-12-18（修复版本）
+
+- 通用文件名修复：当下载 URL 最后路径段含 percent-encoding（中文、空格、符号等任意站点/语言）时，扩展解码并规范化文件名后通过 aria2 `out` 提交，不再把 `%E8...` 编码串保存为文件名；非法 Windows 字符、保留设备名、过长名称（截断时保留扩展名）和路径穿越输入均安全处理，未编码的普通地址仍沿用 aria2 原生规则。服务器返回 `Content-Disposition` 文件名时优先保留服务器文件名（在已有 host 权限的 origin 上通过匿名单字节 Range 预检读取），不覆盖其他网站的正常命名。
+- 修改时间默认使用本地下载时间：`config/aria2.conf.template` 默认 `remote-time=false`，扩展也按新任务传递 `remote-time=false`，因此全新安装与从 1.1.0 升级（即使旧配置为 `remote-time=true`）的新下载都会显示本地时间。
+- 设置页新增 **保留服务器文件修改时间** 开关，默认关闭；需要时可为新任务保留服务器 `Last-Modified` 时间，无需手改 aria2 配置或终端命令。
+- 新增 `tests/Test-FilenameAndTime.mjs` 覆盖通用解码/清理/防穿越纯函数及真实 aria2：默认本地时间、全局 `remote-time=true` 下按任务覆盖、开启保留服务器时间、解码后的 UTF-8/空格/符号文件名。
+- 内置 aria2 Content-Disposition 百分号解码最小修复：真实 LiblibAI CDN 的 `attachment;filename=%E9%BA%A6...` 现可保存为中文文件名；保留路径穿越/无效 UTF-8 与 NUL 拒绝，aria2 二进制新 SHA-256 `79CB8706019AE0BE40D33AEB81A943ECEFDCD4F9AB9FAB675AC97E131991F389`，补丁、源码归档与 SBOM 同步更新。
+- 版本统一更新为 1.1.1；已有下载文件、历史与站点授权不受升级影响。
+
 ## 1.1.0 - 2026-12-18（正式发布）
 
 - Release 1.1.0: unify extension manifest, VERSION, Windows installer and user docs to `1.1.0`; package the FastDownload-patched aria2 1.37.0 (`NotSigned`, SHA-256 `094F7749...`) inside the Windows installer with license/source/patches/SBOM compliance materials; publish the extension package as `FastDownload-1.1.0-edge-extension.zip` and update the existing Microsoft Edge Add-ons listing (Store ID `0RDCKF410B1K`) from 1.0.0 to 1.1.0 without creating a duplicate project.

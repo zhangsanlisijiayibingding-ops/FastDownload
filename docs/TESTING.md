@@ -20,6 +20,7 @@
 node .\tests\Test-Privacy.mjs
 node .\tests\Test-StaticImports.mjs
 node .\tests\Test-SiteAuth.mjs
+node .\tests\Test-FilenameAndTime.mjs
 node .\tests\Test-AutoIntercept-Mock.mjs
 node .\tests\Test-BackgroundMock.mjs
 node .\tests\Test-Manifest.mjs
@@ -116,9 +117,12 @@ node .\tests\Test-CdnPermission-E2E.mjs
 
 # Phase 13.2.1 凭据专项：双源自定义请求头重定向探针与禁用验证
 node .\tests\Test-CustomHeader-Redirect.mjs
+
+# 1.1.1 文件名/修改时间专项：隔离 Edge + 临时 aria2，旧 remote-time=true 配置下默认本地时间、解码文件名与保留服务器时间开关
+node .\tests\Test-FilenameTime-E2E.mjs
 ```
 
-`Test-StaticImports.mjs`（4 项）对全部扩展脚本执行 ESM 语法检查、本地导入目标/导出名校验，并扫描未导入即调用的本地导出函数（防止 `redactText is not defined` 类回归）。`Test-SiteAuth.mjs`（21 项）覆盖站点授权校验、HTTPS-only、默认精确 origin（子域名 opt-in）、自定义请求头模式禁用与旧规则 fail-closed、匿名优先预检、Token 预检、401/403/404/410、登录 HTML、跨域签名 URL、明文 HTTP 重定向拒绝、同源直出拒绝、同源重定向匿名复核、超时与 aria2 错误分类，以及可选 `webRequest` 观察多跳重定向链、登录主机归类、网络错误码和跨域 401/403 签名过期分类；新增测试验证 `webRequest` 监听器仅在预检期间安装、过滤 `https://*/*`、严格匹配扩展 `initiator`、忽略无关页面请求并在观察结束后移除。`Test-Manifest.mjs`（8 项）静态确认 `webRequest` 保持可选且源码不注册 `onBeforeRequest`/`onSendHeaders`/`onHeadersReceived` 等无关监听或 `<all_urls>` 过滤器。`Test-AuthCompat-E2E.mjs`（16 项）在隔离 Edge + 临时 aria2 + 两个本地 **HTTPS 自签** origin 服务器上验证：默认 UI（仅 Bearer、无自定义头、子域名未勾选、非加密提示）、公开下载、带 Token 的跨域签名跳转（B 从未收到 Authorization/Cookie，aria2 无 header/Token 选项且 SHA-256 一致）、403 与登录页不提交 aria2、同源直出拒绝、过期链接友好提示、自动接管成功与缺少凭据时恢复浏览器下载并显示 401 提示、Token/Cookie/签名标记不进入状态/历史/本地存储与弹窗 DOM。`Test-CdnPermission-E2E.mjs`（8 项）在隔离 Edge + 临时 aria2 + 双 origin HTTPS 服务器上覆盖外部 CDN 无 CORS 场景：缺失 CDN host 权限时不提交 aria2 并给出精确域名提示、浏览器原生回退成功、自动接管保留浏览器下载并写入脱敏 CDN 警告（无 `redactText` 异常）、背景 CDN 提示与精确域名按钮、Token 与签名查询标记不进入状态/本地存储/UI。`Test-CustomHeader-Redirect.mjs`（7 项）用双源 HTTPS 探针证明 `X-API-Key`/`X-Custom-Token` 会被转发而 `Authorization` 被移除，并验证旧 header 规则加载丢弃/解析前 fail-closed。`Test-Session-Snapshot.mjs`（8 项）用 Mock 与真实临时 aria2 验证 `refreshSessionSnapshotIfIdle` 的队列保护、会话快照清理、暂停重启续传及 stopped 历史保留。测试不读取用户浏览器 Cookie，不使用真实 Token。`Test-Extension.mjs`（18 项）连接生产 RPC 时只清理测试本地服务 URL 归属的任务，并逐条删除本轮测试历史记录，不调用全局清空历史。
+`Test-StaticImports.mjs`（4 项）对全部扩展脚本执行 ESM 语法检查、本地导入目标/导出名校验，并扫描未导入即调用的本地导出函数（防止 `redactText is not defined` 类回归）。`Test-SiteAuth.mjs`（23 项）覆盖站点授权校验、HTTPS-only、默认精确 origin（子域名 opt-in）、自定义请求头模式禁用与旧规则 fail-closed、匿名优先预检、Token 预检、401/403/404/410、登录 HTML、跨域签名 URL、明文 HTTP 重定向拒绝、同源直出拒绝、同源重定向匿名复核、超时与 aria2 错误分类，以及可选 `webRequest` 观察多跳重定向链、登录主机归类、网络错误码和跨域 401/403 签名过期分类；新增测试验证 `webRequest` 监听器仅在预检期间安装、过滤 `https://*/*`、严格匹配扩展 `initiator`、忽略无关页面请求并在观察结束后移除，并验证公开 origin 仅在已授权时做匿名 Range 预检读取 `Content-Disposition`、无权限时不发请求，以及授权预检透传 `Content-Disposition`。`Test-Manifest.mjs`（8 项）静态确认 `webRequest` 保持可选且源码不注册 `onBeforeRequest`/`onSendHeaders`/`onHeadersReceived` 等无关监听或 `<all_urls>` 过滤器。`Test-AuthCompat-E2E.mjs`（16 项）在隔离 Edge + 临时 aria2 + 两个本地 **HTTPS 自签** origin 服务器上验证：默认 UI（仅 Bearer、无自定义头、子域名未勾选、非加密提示）、公开下载、带 Token 的跨域签名跳转（B 从未收到 Authorization/Cookie，aria2 无 header/Token 选项且 SHA-256 一致）、403 与登录页不提交 aria2、同源直出拒绝、过期链接友好提示、自动接管成功与缺少凭据时恢复浏览器下载并显示 401 提示、Token/Cookie/签名标记不进入状态/历史/本地存储与弹窗 DOM。`Test-CdnPermission-E2E.mjs`（8 项）在隔离 Edge + 临时 aria2 + 双 origin HTTPS 服务器上覆盖外部 CDN 无 CORS 场景：缺失 CDN host 权限时不提交 aria2 并给出精确域名提示、浏览器原生回退成功、自动接管保留浏览器下载并写入脱敏 CDN 警告（无 `redactText` 异常）、背景 CDN 提示与精确域名按钮、Token 与签名查询标记不进入状态/本地存储/UI。`Test-CustomHeader-Redirect.mjs`（7 项）用双源 HTTPS 探针证明 `X-API-Key`/`X-Custom-Token` 会被转发而 `Authorization` 被移除，并验证旧 header 规则加载丢弃/解析前 fail-closed。`Test-Session-Snapshot.mjs`（8 项）用 Mock 与真实临时 aria2 验证 `refreshSessionSnapshotIfIdle` 的队列保护、会话快照清理、暂停重启续传及 stopped 历史保留。`Test-FilenameAndTime.mjs`（6 项）覆盖通用 URL 百分号解码与 Windows 安全清理（多语言/空格/符号、非法字符、保留设备名、畸形编码、过长/路径穿越）、`Content-Disposition` 文件名解析与服务器文件名优先/显式 `out` 保留、旧 1.1.0 设置缺少 `preserveRemoteTime` 时默认关闭，以及真实临时 aria2 在旧配置 `remote-time=true` 下验证每任务默认本地时间、开启后保留服务器 `Last-Modified`、解码后的 UTF-8/空格/符号文件名、普通 `filename=` 百分号编码中文名解码与路径穿越拒绝。`Test-FilenameTime-E2E.mjs`（7 项）在隔离 Edge 中验证设置页默认关闭/保存/恢复参数默认值、弹窗下载提交解码文件名与默认本地时间、开启选项后保留服务器时间，以及真实 HTTP 服务器 `Content-Disposition` 文件名优先、普通 `filename=` 百分号编码中文名解码和过长编码文件名截断后保留扩展名的真实 aria2 下载。测试不读取用户浏览器 Cookie，不使用真实 Token。`Test-Extension.mjs`（18 项）连接生产 RPC 时只清理测试本地服务 URL 归属的任务，并逐条删除本轮测试历史记录，不调用全局清空历史。
 
 该测试只使用临时目录：
 

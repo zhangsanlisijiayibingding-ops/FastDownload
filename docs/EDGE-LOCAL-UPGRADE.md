@@ -1,13 +1,14 @@
-# Edge 扩展安装、商店更新与本地开发版说明（1.1.0）
+# Edge 扩展安装、商店更新与本地开发版说明（1.1.1）
 
-普通用户请从 Microsoft Edge 扩展商店安装/更新 **FastDownload 1.1.0**（Store ID `0RDCKF410B1K`，扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio`）。商店版本通过 Edge 自动更新，不需要开发者模式，也不需要手动加载解压目录。本说明同时保留本地开发版/回滚操作，仅在 Microsoft Edge 界面中执行，不直接修改 Edge 配置、不覆盖 LevelDB。
+普通用户请从 Microsoft Edge 扩展商店安装/更新 **FastDownload 1.1.1**（Store ID `0RDCKF410B1K`，扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio`）。商店版本通过 Edge 自动更新，不需要开发者模式，也不需要手动加载解压目录。本说明同时保留本地开发版/回滚操作，仅在 Microsoft Edge 界面中执行，不直接修改 Edge 配置、不覆盖 LevelDB。
 
-## 1. 商店版从 1.0.0 更新到 1.1.0
+## 1. 商店版更新到 1.1.1
 
-1. 在 Windows 上运行 1.1.0 配套安装包（`Install-FastDownload.cmd` 或 `scripts\Install-FastDownload.ps1`），升级本机 aria2 与安装目录源码；不会清除用户下载文件、历史或站点授权。
-2. 打开 `edge://extensions`，对商店版 **FastDownload** 点击“检查更新”，或在发布审核通过后等待 Edge 自动更新；扩展卡片应显示 **1.1.0**。
-3. 更新后原有的 `chrome.storage.local`（RPC 设置、历史、`siteAuthRules`）保留。若此前未开启“CDN 域名检测”，在站点授权规则或弹窗提示中允许可选 `webRequest` 权限；仅当实际跳转到外部 CDN 时才按精确域名请求权限。
-4. 若需要在弹窗使用“自动接管浏览器下载”，首次开启时按 Edge 提示允许可选 `downloads` 权限。
+1. 在 Windows 上运行 1.1.1 配套安装包（`Install-FastDownload.cmd` 或 `scripts\Install-FastDownload.ps1`），升级本机 aria2 与安装目录源码；不会清除用户下载文件、历史、RPC Secret 或站点授权。从 1.1.0 升级时，安装器会先备份旧配置，并用新模板生成默认 `remote-time=false` 的 `aria2.conf`。
+2. 打开 `edge://extensions`，对商店版 **FastDownload** 点击“检查更新”，或在扩展发布后等待 Edge 自动更新；扩展卡片应显示 **1.1.1**。
+3. 更新后原有的 `chrome.storage.local`（RPC 设置、历史、`siteAuthRules`）保留；设置页“下载参数”新增 **保留服务器文件修改时间**，默认关闭。新任务默认使用本地下载时间，并修复 URL 百分号编码文件名；无需手动修改 aria2 配置或运行终端命令。
+4. 若此前未开启“CDN 域名检测”，在站点授权规则或弹窗提示中允许可选 `webRequest` 权限；仅当实际跳转到外部 CDN 时才按精确域名请求权限。
+5. 若需要在弹窗使用“自动接管浏览器下载”，首次开启时按 Edge 提示允许可选 `downloads` 权限。
 
 ## 2. 本地开发版（非商店安装）
 
@@ -15,7 +16,7 @@
 
 | 项目 | 商店版 | 本地开发版 |
 |---|---|---|
-| 版本/身份 | FastDownload `1.1.0`（使商店审核通过后的版本） | FastDownload `1.1.0`（源码构建） |
+| 版本/身份 | FastDownload `1.1.1`（使商店发布后的版本） | FastDownload `1.1.1`（源码构建） |
 | 扩展 ID | `mfcdlgoeofmeagflclgafbfbfclbhaio` | `kpgpkegjgceifcmmncnjnpfgekhilmka`（按路径） |
 | 安装/更新 | Edge 扩展商店自动更新 | `edge://extensions` 开发者模式加载，修改后点“重新加载” |
 | 存储 | 商店扩展 ID 对应的 `Local Extension Settings` | 独立存储目录（按新 ID） |
@@ -29,7 +30,7 @@
 5. 打开本地版设置页，RPC 地址保持 `http://127.0.0.1:6800/jsonrpc`，粘贴 Secret，点击 **测试连接** 应显示 `aria2 1.37.0 在线`，保存设置。
 6. 若同时保留商店版，请避免两个 FastDownload 同时启用自动接管；测试完成后关闭不需要的一个开关即可回滚。
 
-## 4. 1.1.0 新增能力（站点授权与外部 CDN）
+## 4. 1.1.0 起支持的能力（站点授权与外部 CDN）；1.1.1 行为保持一致
 
 1. 设置页 **站点授权（可选）** 支持 HTTPS 站点地址、`Bearer Token`（自定义请求头模式因跨域重定向风险已禁用）；同站子域名默认不勾选，仅在签名 CDN 跳转被权限阻止时显式允许。
 2. Token 只保存在本机 `chrome.storage.local` 的 `siteAuthRules`（扩展私有但非加密，仅同扩展上下文可访问）；不发送到云端，不写入历史、URL、日志或错误消息；可在设置页删除规则，或在站点账户页撤销 Token，并在 `edge://extensions` 网站访问权限中撤销 host 权限。
@@ -39,7 +40,7 @@
 
 ## 5. 回滚步骤
 
-1. 商店版：可在 `edge://extensions` 停用 1.1.0；若需恢复旧文件/存储，请使用维护者另行保管的发布前备份（不要直接覆盖正在使用的 LevelDB，先关闭 Edge）。
+1. 商店版：可在 `edge://extensions` 停用 1.1.1；若需恢复旧文件/存储，请使用维护者另行保管的发布前备份（不要直接覆盖正在使用的 LevelDB，先关闭 Edge）。
 2. 本地开发版：关闭本地开发版开关或移除该解压扩展，重新启用商店版；不要删除用户下载文件和历史。
 
 ## 说明

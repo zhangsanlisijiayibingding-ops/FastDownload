@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   autoInterceptThresholdBytes: 524288,
   autoInterceptWaitMs: 120000,
   autoInterceptExpectedSha256: '',
+  preserveRemoteTime: false,
   pollIntervalMs: 1200
 });
 
@@ -54,6 +55,7 @@ export async function loadSettings() {
   if (!/^\d+[KMG]$/.test(merged.minSplitSize)) merged.minSplitSize = '10M';
   merged.autoIntercept = Boolean(merged.autoIntercept);
   merged.adaptiveConnections = Boolean(merged.adaptiveConnections);
+  merged.preserveRemoteTime = merged.preserveRemoteTime === true;
   if (!isValidMinSplitSize(merged.minSplitSize)) merged.minSplitSize = DEFAULT_SETTINGS.minSplitSize;
   merged.autoInterceptThresholdBytes = clampInt(merged.autoInterceptThresholdBytes, 0, 64 * 1024 * 1024, 524288);
   merged.autoInterceptWaitMs = clampInt(merged.autoInterceptWaitMs, 5000, 3600000, 120000);
@@ -72,6 +74,7 @@ export async function saveSettings(patch) {
   next.minSplitSize = String(next.minSplitSize || '10M').toUpperCase();
   if (!isValidMinSplitSize(next.minSplitSize)) throw new Error('最小分片大小必须至少为 1M，例如 1M、10M 或 1G');
   next.adaptiveConnections = Boolean(next.adaptiveConnections);
+  next.preserveRemoteTime = next.preserveRemoteTime === true;
   await chrome.storage.local.set(next);
   return next;
 }
@@ -91,7 +94,8 @@ export function downloadOptions(settings, extra = {}) {
   const options = {
     split: settings.adaptiveConnections ? 1 : settings.split,
     'max-connection-per-server': settings.adaptiveConnections ? 1 : settings.maxConnectionPerServer,
-    'min-split-size': settings.minSplitSize
+    'min-split-size': settings.minSplitSize,
+    'remote-time': settings.preserveRemoteTime === true ? 'true' : 'false'
   };
   const dir = String(settings.downloadDir || '').trim();
   if (dir) options.dir = dir;

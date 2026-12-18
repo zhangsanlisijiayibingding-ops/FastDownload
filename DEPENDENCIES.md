@@ -1,13 +1,13 @@
-# FastDownload 1.1.0 — Bundled aria2 Dependencies and Licenses
+# FastDownload 1.1.1 — Bundled aria2 Dependencies and Licenses
 
 ## Release identity
 
-- FastDownload release version: `1.1.0`
+- FastDownload release version: `1.1.1`
 - Product: FastDownload-patched aria2 1.37.0 (`aria2c.exe` / installer `payload/aria2c.exe`)
 - Upstream source: `aria2/aria2` tag `release-1.37.0`, commit `02f2d0d8472b3c38c29b4dba8c75ebd5fdd2899a`
 - Core patch: `../artifacts/phase1244-core-fix.patch`
-  - SHA-256: `2f35c9a39d15aa2b6e2ea954cfa6cca0ab72f6c964de90d584a158c7d61f32ff`
-- Binary SHA-256: `094f77495f474929c19902efa0cbf4406edf3331cf51fd1a363dbc5713592864`
+  - SHA-256: `3400405501a60da7cff5222b895870717046eb0316401745485ed0985ad03c79`
+- Binary SHA-256: `79cb8706019ae0be40d33aeb81a943ecefdcd4f9ab9fab675ac97e131991f389`
 - Binary size: `11346432` bytes
 - Signature: `NotSigned` (no code-signing certificate available; no purchase, no self-signed/trusted fake)
 - Build metadata: `build-info.txt`

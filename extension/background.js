@@ -1,6 +1,7 @@
 import { Aria2Client, isAria2GoneError } from './lib/aria2.js';
 import { createAdaptiveState, parseSizeBytes, stepAdaptiveState } from './lib/adaptive.js';
 import { loadSettings, markSubmitted, wasRecentlySubmitted, downloadOptions, autoInterceptDownloadOptions } from './lib/settings.js';
+import { withDecodedUrlFileName } from './lib/filename.js';
 import { interceptDownload, recoverInterceptions } from './lib/intercept.js';
 import { isUrlFingerprint, redactError, redactText, redactUrl, sanitizePendingEntry, sanitizeStatusRecord, urlFingerprint } from './lib/privacy.js';
 import { HistoryRepository, TERMINAL_HISTORY_STATUSES, historyRecordFromTask, serverFingerprintForRpcUrl } from './lib/history.js';
@@ -634,7 +635,7 @@ async function submitUrl(url, extraOptions = {}) {
     let resolved;
     try {
       const rules = await loadSiteAuthRules();
-      resolved = await resolveAuthorizedDownload(url, { rules });
+      resolved = await resolveAuthorizedDownload(url, { rules, checkContentDisposition: true });
     } catch (error) {
       resolved = {
         ok: false,
@@ -683,7 +684,14 @@ async function submitUrl(url, extraOptions = {}) {
       });
       return { ok: true, duplicate: true, gid: existing.gid };
     }
-    const gid = await client.addUri([targetUrl], downloadOptions(settings, { ...extraOptions, ...(resolved.options || {}) }));
+    const gid = await client.addUri(
+      [targetUrl],
+      withDecodedUrlFileName(
+        targetUrl,
+        downloadOptions(settings, { ...extraOptions, ...(resolved.options || {}) }),
+        { contentDisposition: resolved.contentDisposition || '' }
+      )
+    );
     await registerAdaptiveTask(gid, settings).catch(() => false);
     await markSubmitted([url, targetUrl]).catch(() => {});
     flashBadge('↓', '#2563eb');
@@ -988,7 +996,7 @@ async function continueThresholdWait(downloadId, settings) {
   let resolved;
   try {
     const rules = await loadSiteAuthRules();
-    resolved = await resolveAuthorizedDownload(item.url, { rules });
+    resolved = await resolveAuthorizedDownload(item.url, { rules, checkContentDisposition: true });
   } catch (error) {
     resolved = {
       ok: false,
@@ -1047,6 +1055,7 @@ async function continueThresholdWait(downloadId, settings) {
       url: targetUrl,
       client,
       options: { ...autoInterceptDownloadOptions(currentSettings), ...(resolved.options || {}) },
+      contentDisposition: resolved.contentDisposition || '',
       downloads: downloadsAdapter,
       pending: pendingStore,
       markSubmitted,

@@ -30,12 +30,14 @@ async function test(name, fn) {
 const TOKEN = 'fd-site-token-DO-NOT-LEAK-7f3a9c';
 const ORIGIN = 'https://civitai.com';
 
-function response({ status = 200, url = ORIGIN + '/api/download/models/1', contentType = 'application/octet-stream', body = 'abcdef' } = {}) {
+function response({ status = 200, url = ORIGIN + '/api/download/models/1', contentType = 'application/octet-stream', body = 'abcdef', contentDisposition = '' } = {}) {
   const bytes = new TextEncoder().encode(body);
+  const headers = new Headers({ 'content-type': contentType });
+  if (contentDisposition) headers.set('content-disposition', contentDisposition);
   return {
     status,
     url,
-    headers: new Headers({ 'content-type': contentType }),
+    headers,
     body: {
       async cancel() {}
     },
@@ -189,6 +191,56 @@ await test('public URLs bypass all site-auth preflight work', async () => {
   assert.deepEqual(result, { ok: true, url: 'https://example.com/file.bin', options: {}, mode: 'public' });
   assert.equal(fetchImpl.calls.length, 0);
   assertNoToken(result);
+});
+
+await test('public URLs on permitted origins honor server Content-Disposition before URL filenames', async () => {
+  const encodedUrl = 'https://example.com/files/%E6%B5%8B%E8%AF%95.txt';
+  const fetchImpl = fakeFetch((url) => {
+    assert.equal(url, encodedUrl);
+    return response({
+      status: 206,
+      url: encodedUrl,
+      contentDisposition: 'attachment; filename="server-name.txt"'
+    });
+  });
+  const bypassed = await resolveAuthorizedDownload(encodedUrl, {
+    rules: [RULE], fetchImpl, permissions: fakePermissions([]), checkContentDisposition: true
+  });
+  assert.deepEqual(bypassed, { ok: true, url: encodedUrl, options: {}, mode: 'public' });
+  assert.equal(fetchImpl.calls.length, 0);
+
+  const found = await resolveAuthorizedDownload(encodedUrl, {
+    rules: [RULE], fetchImpl, permissions: fakePermissions(['https://example.com/*']), checkContentDisposition: true
+  });
+  assert.equal(found.ok, true);
+  assert.equal(found.url, encodedUrl);
+  assert.equal(found.contentDisposition, 'attachment; filename="server-name.txt"');
+  assert.equal(fetchImpl.calls.length, 1);
+  assert.equal(fetchImpl.calls[0].init.credentials, 'omit');
+  assert.equal(fetchImpl.calls[0].init.headers.Range, 'bytes=0-0');
+
+  const plainUrl = 'https://example.com/files/plain.txt';
+  const plain = await resolveAuthorizedDownload(plainUrl, {
+    rules: [RULE], fetchImpl, permissions: fakePermissions(['https://example.com/*']), checkContentDisposition: true
+  });
+  assert.deepEqual(plain, { ok: true, url: plainUrl, options: {}, mode: 'public' });
+  assert.equal(fetchImpl.calls.length, 1, 'no extra probe when URL does not need decoded filename');
+});
+
+await test('auth preflight propagates server Content-Disposition filename header', async () => {
+  const header = "attachment; filename*=UTF-8''%E6%9C%8D%E5%8A%A1%E5%99%A8.txt";
+  const fetchImpl = fakeFetch((url) => response({
+    status: 206,
+    url,
+    contentType: 'application/octet-stream',
+    contentDisposition: header
+  }));
+  const result = await resolveAuthorizedDownload('https://civitai.com/api/download/models/1', {
+    rules: [RULE], fetchImpl, permissions: fakePermissions()
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.contentDisposition, header);
+  assert.equal(fetchImpl.calls.length, 1);
 });
 
 await test('missing optional host permission fails before any network request', async () => {

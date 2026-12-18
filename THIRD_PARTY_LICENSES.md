@@ -9,7 +9,7 @@ FastDownload 的应用代码采用 MIT License（见 [LICENSE](LICENSE)）。Fas
 
 | 组件 | 版本/来源 | 许可证 | 分发方式 |
 | --- | --- | --- | --- |
-| aria2（FastDownload-patched） | 1.37.0 + Phase 12.4.4 write-cache/`changeUri` 修复（上游 `02f2d0d8472b3c38c29b4dba8c75ebd5fdd2899a` + 本地补丁） | GNU GPL v2 或更高版本（GPL-2.0-or-later） | 随 `FastDownload-1.1.0-windows-x64-installer.zip` 的 `payload\aria2c.exe` 分发；对应源码、补丁与构建脚本随安装包/源码包提供 |
+| aria2（FastDownload-patched） | 1.37.0 + Phase 12.4.4 write-cache/`changeUri` 修复 + Content-Disposition 百分号解码修复（上游 `02f2d0d8472b3c38c29b4dba8c75ebd5fdd2899a` + 本地补丁） | GNU GPL v2 或更高版本（GPL-2.0-or-later） | 随 `FastDownload-1.1.1-windows-x64-installer.zip` 的 `payload\aria2c.exe` 分发；对应源码、补丁与构建脚本随安装包/源码包提供 |
 | Node.js | 22+，仅测试/开发使用 | MIT | 开发者自行安装，不随包分发 |
 | PowerShell | 7.6 LTS，运行安装/启停脚本 | MIT | 用户自行安装，不随包分发 |
 | Google Chrome | 当前稳定版，可选宿主 | 专有软件 | 用户自行安装 |
@@ -19,12 +19,12 @@ FastDownload 的应用代码采用 MIT License（见 [LICENSE](LICENSE)）。Fas
 
 - 上游：<https://github.com/aria2/aria2>，tag `release-1.37.0`，commit `02f2d0d8472b3c38c29b4dba8c75ebd5fdd2899a`
 - 二进制：`payload\aria2c.exe`，大小 `11,346,432` 字节，SHA-256：
-  `094f77495f474929c19902efa0cbf4406edf3331cf51fd1a363dbc5713592864`
+  `79cb8706019ae0be40d33aeb81a943ecefdcd4f9ab9fab675ac97e131991f389`
 - 签名状态：`NotSigned`（未购买、未伪造代码签名证书）；详见 `docs\UNSIGNED-BINARY-NOTICE.md`
 - 核心修复补丁：`patches\phase1244-core-fix.patch`，SHA-256
-  `2f35c9a39d15aa2b6e2ea954cfa6cca0ab72f6c964de90d584a158c7d61f32ff`
+  `3400405501a60da7cff5222b895870717046eb0316401745485ed0985ad03c79`
 - 对应源码归档：`source\aria2-1.37.0-fastdownload-phase1244.tar.gz`，SHA-256
-  `E1ACF79A077695C86CF8A192A3B3C01B923BE9AFA7444E3F7ECE38E4F4609B1B`
+  `0D45F4862C06D618BF6A301B55C21B1E4A060F77BA190F0EAA3E04D577E99BE2`
 - 构建脚本/说明：`build-phase1245-rc-mingw64.sh`、`SOURCE-AND-BUILD.md`；SBOM：`sbom.cdx.json`
 - 许可证文本：`licenses\aria2\COPYING`、`licenses\aria2\LICENSE.OpenSSL` 及其他依赖许可证目录。
 - GPL 合规：任何再分发内置二进制必须附带对应源码归档/补丁/构建脚本与许可证，或提供有效的书面源码获取要约；`SOURCE-AND-BUILD.md` 说明构建参数与依赖版本。
