@@ -1,6 +1,6 @@
 # FastDownload
 
-> 1.2.0 开发验收版：新增图形化 Windows 安装程序、首次使用引导与 Native Messaging 自动连接；保留全部原有下载功能与手动连接兼容模式。详见 [docs/RELEASE-NOTES-1.2.0.md](docs/RELEASE-NOTES-1.2.0.md)、[docs/INSTALL-WINDOWS-1.2.0.md](docs/INSTALL-WINDOWS-1.2.0.md)、[docs/TEST-REPORT-1.2.0.md](docs/TEST-REPORT-1.2.0.md)。当前尚未发布到 Edge 商店，正式发布需另行授权。
+> 1.2.0 正式版：新增图形化 Windows 安装程序、首次使用引导与 Native Messaging 自动连接；保留全部原有下载功能与手动连接兼容模式。详见 [docs/RELEASE-NOTES-1.2.0.md](docs/RELEASE-NOTES-1.2.0.md)、[docs/INSTALL-WINDOWS-1.2.0.md](docs/INSTALL-WINDOWS-1.2.0.md)、[docs/TEST-REPORT-1.2.0.md](docs/TEST-REPORT-1.2.0.md)。Edge 加载项商店 1.2.0 扩展更新审核状态以商店页为准。
 
 一个**完全本地、完全独立于 IDM** 的浏览器下载管理器。它用 aria2 作为下载引擎，
 用 Chrome / Edge Manifest V3 扩展提供中文界面，支持右键下载、批量链接、任务进度、

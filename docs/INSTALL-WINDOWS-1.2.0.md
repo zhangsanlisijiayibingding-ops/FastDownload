@@ -1,11 +1,11 @@
 # FastDownload 1.2.0 Windows 安装步骤（开发验收版）
 
-> 当前为隔离验收开发版，安装包位于本仓库 `dist\FastDownload-1.2.0-Setup-x64.exe`，尚未上传公共仓库或 Edge 商店。
+> 正式发布安装包：`FastDownload-1.2.0-Setup-x64.exe`（SHA-256 `947758692fca590df519f58fc168a960d51128df5953c083ac438c841845a5eb`）。GitHub 与 Gitee 发布页提供相同附件。
 
 ## 1. 系统要求
 
 - Windows 10 1903+ 或 Windows 11 x64（需要系统自带的 .NET Framework 4.8，安装向导会检查）。
-- Microsoft Edge 120+（推荐；加载项商店当前已上架 1.1.1，1.2.0 扩展尚未发布）。
+- Microsoft Edge 120+（推荐；1.2.0 扩展更新已提交加载项商店审核，审核通过前商店版本仍为 1.1.1，可继续手动连接 1.2.0 引擎）。
 - 无需管理员权限、无需单独安装 PowerShell 7、无需手动解压 ZIP。
 - 内置 FastDownload-patched aria2 1.37.0，无需联网下载下载引擎。
 - 保留旧版代理策略：沿用 `config\proxy.json`（`auto`/`proxy`/`direct`）与系统代理配置，由管理器内置守护进程应用/切换代理，不修改系统代理设置。

@@ -1,6 +1,6 @@
-# FastDownload 1.2.0 开发版发布说明
+# FastDownload 1.2.0 发布说明
 
-> 状态：隔离验收开发版，尚未发布到 GitHub、Gitee 或 Microsoft Edge 加载项商店。正式发布需另行授权。
+> 发布日期：2026-12-19。已发布到 GitHub 与 Gitee（两处附件完全一致）；Edge 加载项商店 1.2.0 扩展更新已提交审核，实际状态以 Microsoft Edge 加载项商店页为准。
 
 ## 目标
 
@@ -53,7 +53,7 @@
 
 ## 兼容性与已知限制
 
-- **扩展商店版本未修改**：本次未发布 1.2.0 扩展，也未改动已上架的 Edge 商店版本。自动连接需要 1.2.0 扩展；商店更新前，1.1.1 扩展继续采用原有手动 Secret 方式，可与未改变 RPC 协议的 1.2.0 引擎配合使用。
+- **扩展商店审核状态**：1.2.0 扩展包已提交 Microsoft Edge 加载项商店审核；审核通过前商店版本仍为 1.1.1，继续采用原有手动 Secret 方式，可与未改变 RPC 协议的 1.2.0 引擎配合使用。自动连接需要安装 1.2.0 扩展。
 - **已有解压扩展目录保留**：1.1.x 可能把 `{app}\extension` 直接作为 Edge“加载解压缩的扩展”目录（真实本机 Edge Default profile 使用本地 ID `kpgpkegjgceifcmmncnjnpfgekhilmka`）。1.2.0 安装器不再覆盖已存在 manifest 的 `{app}\extension`，而是把 1.2.0 扩展快照写到 `{app}\extension-1.2.0`；只有全新安装才会把 `{app}\extension` 作为初始目录。这样已有 1.1.1 扩展代码、ID 与浏览器存储保持不变。
 - **未签名**：安装程序、Native Host、Manager 和内置 `aria2c.exe` 均未购买或伪造代码签名证书；Windows SmartScreen 可能提示未知发布者，请核对发布包 SHA-256 并遵循组织安全策略。本项目不要求禁用 SmartScreen/Defender。
 - **无自动更新**：1.2.0 安装程序不包含联网自动更新；后续版本仍由用户下载安装。
