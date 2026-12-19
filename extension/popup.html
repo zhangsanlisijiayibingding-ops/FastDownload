@@ -32,6 +32,31 @@
     </header>
 
     <main class="main">
+      <section id="onboarding" class="onboarding hidden" aria-live="polite" aria-labelledby="onboardingTitle">
+        <div class="onboarding-glow" aria-hidden="true"></div>
+        <div class="onboarding-head">
+          <span id="onboardingKicker" class="onboarding-kicker">首次使用</span>
+          <span id="onboardingStep" class="onboarding-step">1 / 2</span>
+        </div>
+        <h2 id="onboardingTitle">正在检查本机下载服务…</h2>
+        <p id="onboardingBody" class="onboarding-body"></p>
+        <p id="onboardingHint" class="onboarding-hint hidden" role="status"></p>
+        <div class="onboarding-actions">
+          <button id="onboardingPrimary" class="btn btn-primary hidden" type="button">继续</button>
+          <button id="onboardingSecondary" class="btn hidden" type="button">修复本地服务</button>
+        </div>
+        <div id="onboardingDownloads" class="onboarding-downloads hidden">
+          <button id="downloadGitee" class="btn btn-primary" type="button">Gitee 国内下载</button>
+          <button id="downloadGithub" class="btn" type="button">GitHub 下载</button>
+        </div>
+        <div class="onboarding-foot">
+          <button id="onboardingRetry" class="link-button" type="button">重新检测</button>
+          <span class="onboarding-sep">·</span>
+          <button id="onboardingManual" class="link-button" type="button">高级：手动连接</button>
+        </div>
+      </section>
+
+      <div id="downloadUi">
       <div id="setupBanner" class="banner banner-warn hidden">
         <div>
           <strong>还没有配置 RPC Secret</strong>
@@ -107,6 +132,7 @@
           <span>粘贴链接，或右键链接选择「使用 FastDownload 下载」。</span>
         </div>
       </section>
+      </div>
     </main>
 
     <footer class="footer">

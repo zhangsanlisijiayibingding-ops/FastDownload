@@ -1,6 +1,7 @@
 import { isUrlFingerprint, urlFingerprint } from './privacy.js';
 
 export const DEFAULT_SETTINGS = Object.freeze({
+  connectionMode: 'auto',
   rpcUrl: 'http://127.0.0.1:6800/jsonrpc',
   rpcSecret: '',
   downloadDir: '',
@@ -43,6 +44,7 @@ export function normalizeRpcUrl(value) {
 export async function loadSettings() {
   const stored = await chrome.storage.local.get(DEFAULT_SETTINGS);
   const merged = { ...DEFAULT_SETTINGS, ...stored };
+  merged.connectionMode = stored.connectionMode === 'manual' ? 'manual' : 'auto';
   try {
     merged.rpcUrl = normalizeRpcUrl(merged.rpcUrl);
   } catch {
@@ -67,6 +69,8 @@ export async function loadSettings() {
 export async function saveSettings(patch) {
   const current = await loadSettings();
   const next = { ...current, ...patch };
+  next.connectionMode = next.connectionMode === 'manual' ? 'manual' : 'auto';
+  next.rpcSecret = String(next.rpcSecret ?? '').trim();
   next.rpcUrl = normalizeRpcUrl(next.rpcUrl);
   next.split = clampInt(next.split, 1, 16, 8);
   next.maxConnectionPerServer = clampInt(next.maxConnectionPerServer, 1, 16, 8);

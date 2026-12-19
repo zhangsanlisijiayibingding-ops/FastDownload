@@ -19,8 +19,9 @@ function check(name, fn) {
   }
 }
 
-check('Manifest uses release version 1.1.1', () => assert.equal(manifest.version, '1.1.1'));
+check('Manifest uses release version 1.2.0', () => assert.equal(manifest.version, '1.2.0'));
 check('Manifest adds the minimal alarms permission', () => assert.ok(manifest.permissions.includes('alarms')));
+check('Manifest adds nativeMessaging for the auto-connect bridge', () => assert.ok(manifest.permissions.includes('nativeMessaging')));
 check('Manifest keeps downloads optional', () => {
   assert.ok(manifest.optional_permissions.includes('downloads'));
   assert.ok(!manifest.permissions.includes('downloads'));
@@ -35,7 +36,7 @@ check('Manifest exposes no extension messaging or web-accessible entry points fo
   assert.equal(manifest.content_scripts, undefined);
 });
 check('Manifest static/optional permission sets remain minimal', () => {
-  assert.deepEqual([...manifest.permissions].sort(), ['alarms', 'contextMenus', 'storage']);
+  assert.deepEqual([...manifest.permissions].sort(), ['alarms', 'contextMenus', 'nativeMessaging', 'storage']);
   assert.deepEqual([...manifest.optional_permissions].sort(), ['downloads', 'webRequest']);
   for (const forbidden of ['cookies', 'history', 'tabs', 'webRequest', 'downloads', 'management', 'scripting', 'debugger']) {
     assert.ok(!(manifest.permissions || []).includes(forbidden), `static permission ${forbidden} must not be present`);

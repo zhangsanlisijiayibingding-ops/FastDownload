@@ -312,8 +312,42 @@ main { display: flex; flex-direction: column; gap: 14px; }
 }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mode-option {
+  display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel-solid); cursor: pointer;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.mode-option:hover { border-color: color-mix(in srgb, var(--brand) 38%, var(--line)); }
+.mode-option:has(input:checked) { border-color: color-mix(in srgb, var(--brand) 52%, var(--line)); background: var(--brand-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 10%, transparent); }
+.mode-option input { margin-top: 3px; accent-color: var(--brand); }
+.mode-option span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mode-option strong { font-size: 13px; }
+.mode-option small { color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+.advanced-card {
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.advanced-card > summary {
+  position: relative; display: block; padding: 15px 20px 15px 40px; cursor: pointer; user-select: none;
+  list-style: none; font-weight: 700; font-size: 14px;
+}
+.advanced-card > summary::-webkit-details-marker { display: none; }
+.advanced-card > summary::before { content: '▸'; position: absolute; left: 20px; top: 15px; color: var(--muted); }
+.advanced-card[open] > summary::before { content: '▾'; }
+.advanced-card > summary span { display: block; }
+.advanced-card > summary small { display: block; margin-top: 3px; color: var(--muted); font-weight: 400; font-size: 11.5px; }
+.advanced-inner { border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: transparent; }
+.advanced-params { width: 100%; }
+.advanced-params > details { border-top: 1px dashed var(--line); padding-top: 10px; }
+.advanced-params summary { color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 600; padding: 3px 0 9px; }
+.advanced-params .grid { padding-top: 2px; }
+.mini-pill.is-online { color: var(--ok); background: var(--ok-soft); }
+.mini-pill.is-offline { color: var(--danger); background: var(--danger-soft); }
+
 @media (max-width: 700px) {
   .page { width: calc(100% - 24px); padding-top: 20px; }
+  .mode-grid { grid-template-columns: 1fr; }
   .hero { align-items: flex-start; flex-direction: column; gap: 12px; }
   .brand h1 { font-size: 21px; }
   .grid { grid-template-columns: 1fr; }

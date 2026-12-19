@@ -1,10 +1,12 @@
 import { Aria2Client } from './lib/aria2.js';
-import { loadSettings, downloadOptions, checksumOptions, markSubmitted } from './lib/settings.js';
+import { loadSettings, saveSettings, downloadOptions, checksumOptions, markSubmitted } from './lib/settings.js';
 import { withDecodedUrlFileName } from './lib/filename.js';
 import { redactText } from './lib/privacy.js';
 import { loadSiteAuthRules, resolveAuthorizedDownload, classifyAria2AuthError } from './lib/site-auth.js';
 import { refreshPausedLink } from './lib/link-refresh.js';
 import { probeHttpResource } from './lib/http-resume.js';
+import { nativeProbe, nativeConnect, nativeStart, nativeRepair, nativeFriendlyError } from './lib/native-bridge.js';
+import { classifyOnboarding, ONBOARDING_STATES, NATIVE_DOWNLOAD_LINKS } from './lib/onboarding.js';
 import {
   HISTORY_KEY,
   HistoryRepository,
@@ -54,6 +56,20 @@ const renewalInput = $('#renewalInput');
 const renewalError = $('#renewalError');
 const renewalSubmit = $('#renewalSubmit');
 const renewalCancel = $('#renewalCancel');
+const onboarding = $('#onboarding');
+const onboardingKicker = $('#onboardingKicker');
+const onboardingStep = $('#onboardingStep');
+const onboardingTitle = $('#onboardingTitle');
+const onboardingBody = $('#onboardingBody');
+const onboardingHint = $('#onboardingHint');
+const onboardingPrimary = $('#onboardingPrimary');
+const onboardingSecondary = $('#onboardingSecondary');
+const onboardingDownloads = $('#onboardingDownloads');
+const onboardingRetry = $('#onboardingRetry');
+const onboardingManual = $('#onboardingManual');
+const downloadGitee = $('#downloadGitee');
+const downloadGithub = $('#downloadGithub');
+const downloadUi = $('#downloadUi');
 let renewalGid = null;
 let renewing = false;
 const MAX_DYNAMIC_CONNECTIONS = 16;
@@ -67,6 +83,10 @@ let busy = false;
 let refreshing = false;
 let pollTimer = null;
 let messageTimer = null;
+let onboardingState = ONBOARDING_STATES.CHECKING;
+let onboardingBusy = false;
+let connectionInFlight = null;
+let nativeLastProbe = null;
 const historyRepository = new HistoryRepository();
 let historyState = {
   schemaVersion: 2,
@@ -227,6 +247,285 @@ function setSetupState() {
   setStatus('is-checking', '未配置');
   setupBanner.classList.remove('hidden');
   offlineBanner.classList.add('hidden');
+}
+
+function setOnboardingBusy(busy) {
+  onboardingBusy = Boolean(busy);
+  onboarding.classList.toggle('is-busy', onboardingBusy);
+  for (const button of [onboardingPrimary, onboardingSecondary, onboardingRetry, onboardingManual, downloadGitee, downloadGithub]) {
+    if (button) button.disabled = onboardingBusy;
+  }
+}
+
+function setOnboardingHint(text) {
+  const value = String(text || '');
+  onboardingHint.textContent = value;
+  onboardingHint.classList.toggle('hidden', !value);
+}
+
+function applyOnboardingFrame(state, hint = '') {
+  onboardingState = state;
+  if (state === ONBOARDING_STATES.CONNECTED) {
+    onboarding.classList.add('hidden');
+    onboarding.classList.remove('is-busy', 'is-outdated', 'is-stopped');
+    downloadUi.classList.remove('hidden');
+    return;
+  }
+  onboarding.classList.remove('hidden');
+  downloadUi.classList.add('hidden');
+  onboarding.classList.toggle('is-busy', onboardingBusy);
+  onboarding.classList.toggle('is-outdated', state === ONBOARDING_STATES.ENGINE_OUTDATED);
+  onboarding.classList.toggle('is-stopped', state === ONBOARDING_STATES.INSTALLED_STOPPED || state === ONBOARDING_STATES.RUNNING_UNCONNECTED);
+  for (const el of [onboardingPrimary, onboardingSecondary, onboardingDownloads]) el.classList.add('hidden');
+  onboardingRetry.classList.remove('hidden');
+  onboardingManual.classList.remove('hidden');
+  setOnboardingHint(hint);
+  if (state === ONBOARDING_STATES.CHECKING) {
+    onboardingKicker.textContent = '正在检查';
+    onboardingStep.textContent = '';
+    onboardingTitle.textContent = onboardingBusy ? '正在处理本机下载服务…' : '正在检查本机下载服务…';
+    onboardingBody.textContent = '请稍等，马上就好。';
+    onboardingRetry.classList.add('hidden');
+    onboardingManual.classList.add('hidden');
+    setStatus('is-checking', '检查中');
+  } else if (state === ONBOARDING_STATES.NOT_INSTALLED) {
+    onboardingKicker.textContent = '首次使用';
+    onboardingStep.textContent = '1 / 2';
+    onboardingTitle.textContent = '先安装 FastDownload 下载引擎';
+    onboardingBody.textContent = '下载 Windows 安装程序并完成安装，再回到这里即可自动连接，无需手动配置。国内用户建议优先使用 Gitee 下载。';
+    onboardingDownloads.classList.remove('hidden');
+    onboardingStep.textContent = '1 / 2';
+    setStatus('is-offline', '未安装');
+  } else if (state === ONBOARDING_STATES.INSTALLED_STOPPED) {
+    onboardingKicker.textContent = '还差一步';
+    onboardingStep.textContent = '2 / 2';
+    onboardingTitle.textContent = '下载服务没有在运行';
+    onboardingBody.textContent = 'FastDownload 已安装。点击“启动下载服务”即可继续；如果无法启动，请使用“修复本地服务”。';
+    onboardingPrimary.textContent = '启动下载服务';
+    onboardingPrimary.classList.remove('hidden');
+    onboardingSecondary.textContent = '修复本地服务';
+    onboardingSecondary.classList.remove('hidden');
+    setStatus('is-offline', '未启动');
+  } else if (state === ONBOARDING_STATES.RUNNING_UNCONNECTED) {
+    onboardingKicker.textContent = '连接检查';
+    onboardingStep.textContent = '2 / 2';
+    onboardingTitle.textContent = '需要重新连接本机服务';
+    onboardingBody.textContent = '点击“自动连接”。如果仍然失败，请使用“修复本地服务”，不会删除已有下载和设置。';
+    onboardingPrimary.textContent = '自动连接';
+    onboardingPrimary.classList.remove('hidden');
+    onboardingSecondary.textContent = '修复本地服务';
+    onboardingSecondary.classList.remove('hidden');
+    setStatus('is-offline', '未连接');
+  } else if (state === ONBOARDING_STATES.ENGINE_OUTDATED) {
+    onboardingKicker.textContent = '需要升级';
+    onboardingStep.textContent = '';
+    onboardingTitle.textContent = '下载引擎版本过旧';
+    onboardingBody.textContent = '请下载并运行 FastDownload 1.2.0 安装程序，完成后点击“重新检测”。无需卸载旧版本，已有下载任务和设置会保留。';
+    onboardingDownloads.classList.remove('hidden');
+    setStatus('is-offline', '需升级');
+  } else if (state === ONBOARDING_STATES.MANUAL_SETUP) {
+    onboardingKicker.textContent = '手动连接';
+    onboardingStep.textContent = '';
+    onboardingTitle.textContent = '手动配置本机连接';
+    onboardingBody.textContent = '自动连接不可用，或你选择了手动模式。请打开设置，在“高级连接设置”中填写本机连接信息。';
+    onboardingPrimary.textContent = '打开设置';
+    onboardingPrimary.classList.remove('hidden');
+    onboardingManual.classList.add('hidden');
+    setStatus('is-offline', '未配置');
+  }
+}
+
+async function manualConnectionWorks(candidate) {
+  if (!candidate?.rpcSecret) return false;
+  try {
+    const client = new Aria2Client({ rpcUrl: candidate.rpcUrl, rpcSecret: candidate.rpcSecret, timeoutMs: 4000 });
+    await client.testConnection();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function connectWithNative() {
+  const connection = await nativeConnect();
+  if (!connection.ok) return connection;
+  settings = await saveSettings({ rpcUrl: connection.rpcUrl, rpcSecret: connection.rpcSecret });
+  return connection;
+}
+
+async function activateConnected() {
+  setOnboardingBusy(false);
+  applyOnboardingFrame(ONBOARDING_STATES.CONNECTED);
+  setupBanner.classList.add('hidden');
+  await refresh();
+  chrome.runtime.sendMessage({ type: 'fastdownload:sync-history' }).catch(() => {});
+}
+
+function failureOnboardingState(code, fallback = ONBOARDING_STATES.RUNNING_UNCONNECTED) {
+  const value = String(code || '');
+  if (value === 'ENGINE_OUTDATED') return ONBOARDING_STATES.ENGINE_OUTDATED;
+  if (value === 'ENGINE_NOT_INSTALLED') return ONBOARDING_STATES.NOT_INSTALLED;
+  if (value === 'RPC_AUTH_MISMATCH' || value === 'RPC_PORT_CONFLICT' || value === 'NEEDS_REPAIR' || value === 'REPAIR_FAILED') return ONBOARDING_STATES.RUNNING_UNCONNECTED;
+  return fallback;
+}
+
+async function finishNativeConnect(connection, fallback = ONBOARDING_STATES.RUNNING_UNCONNECTED) {
+  setOnboardingBusy(false);
+  if (connection.ok) {
+    await activateConnected();
+    return true;
+  }
+  const next = failureOnboardingState(connection.errorCode, fallback);
+  if (next === ONBOARDING_STATES.ENGINE_OUTDATED) {
+    nativeLastProbe = { ...(nativeLastProbe || {}), ok: true, installed: true, engineRunning: true, connected: false, compatible: false, errorCode: 'ENGINE_OUTDATED' };
+    applyOnboardingFrame(next, nativeFriendlyError(connection.errorCode));
+  } else if (next === ONBOARDING_STATES.NOT_INSTALLED) {
+    applyOnboardingFrame(next, nativeFriendlyError(connection.errorCode));
+  } else {
+    applyOnboardingFrame(next, `${nativeFriendlyError(connection.errorCode)}${fallback === ONBOARDING_STATES.INSTALLED_STOPPED ? ' 可以尝试“修复本地服务”。' : ''}`);
+  }
+  return false;
+}
+
+async function initializeConnection({ userInitiated = false } = {}) {
+  if (connectionInFlight) return connectionInFlight;
+  connectionInFlight = (async () => {
+    settings = await loadSettings();
+    if (settings.connectionMode === 'manual') {
+      if (!settings.rpcSecret) {
+        setOnboardingBusy(false);
+        applyOnboardingFrame(ONBOARDING_STATES.MANUAL_SETUP, '尚未填写手动连接信息。');
+        return false;
+      }
+      setOnboardingBusy(true);
+      applyOnboardingFrame(ONBOARDING_STATES.CHECKING);
+      const ok = await manualConnectionWorks(settings);
+      if (ok) {
+        await activateConnected();
+        return true;
+      }
+      setOnboardingBusy(false);
+      applyOnboardingFrame(ONBOARDING_STATES.MANUAL_SETUP, '无法连接本机服务，请在设置中检查手动连接信息。');
+      return false;
+    }
+
+    setOnboardingBusy(true);
+    applyOnboardingFrame(ONBOARDING_STATES.CHECKING);
+    let probe;
+    try { probe = await nativeProbe(); }
+    catch { probe = { ok: false, errorCode: 'NATIVE_HOST_UNAVAILABLE' }; }
+    nativeLastProbe = probe;
+
+    if (!probe.ok) {
+      // Legacy users who already have a local secret keep the classic normal
+      // UI even when the new native host is unavailable and RPC is offline.
+      // This preserves offline access to persisted download history.
+      if (settings.rpcSecret) {
+        if (await manualConnectionWorks(settings)) {
+          await activateConnected();
+          return true;
+        }
+        setOnboardingBusy(false);
+        applyOnboardingFrame(ONBOARDING_STATES.CONNECTED);
+        setupBanner.classList.add('hidden');
+        await refresh();
+        return false;
+      }
+      setOnboardingBusy(false);
+      applyOnboardingFrame(ONBOARDING_STATES.NOT_INSTALLED, '未检测到已安装的 Windows 配套程序。安装完成后请点击“重新检测”。');
+      return false;
+    }
+
+    const classified = classifyOnboarding({ connectionMode: 'auto', probe });
+    if (classified === ONBOARDING_STATES.NOT_INSTALLED || classified === ONBOARDING_STATES.ENGINE_OUTDATED) {
+      setOnboardingBusy(false);
+      applyOnboardingFrame(classified, classified === ONBOARDING_STATES.ENGINE_OUTDATED ? '请安装 1.2.0 版本后再连接。' : '');
+      return false;
+    }
+    if (classified === ONBOARDING_STATES.INSTALLED_STOPPED) {
+      setOnboardingBusy(false);
+      applyOnboardingFrame(classified, probe.needsRepair ? '服务配置需要检查，可以点击“修复本地服务”。' : '');
+      return false;
+    }
+
+    // Either already authenticated or an engine is running without an
+    // established extension connection; request the local secret once.
+    if (classified === ONBOARDING_STATES.CONNECTED || classified === ONBOARDING_STATES.RUNNING_UNCONNECTED) {
+      const connection = await connectWithNative();
+      return await finishNativeConnect(connection, ONBOARDING_STATES.RUNNING_UNCONNECTED);
+    }
+
+    setOnboardingBusy(false);
+    applyOnboardingFrame(ONBOARDING_STATES.NOT_INSTALLED, '');
+    return false;
+  })().finally(() => { connectionInFlight = null; });
+  return connectionInFlight;
+}
+
+async function onOnboardingPrimary() {
+  if (onboardingBusy) return;
+  try {
+    if (onboardingState === ONBOARDING_STATES.MANUAL_SETUP) {
+      chrome.runtime.openOptionsPage();
+      return;
+    }
+    if (onboardingState === ONBOARDING_STATES.INSTALLED_STOPPED) {
+      setOnboardingBusy(true);
+      applyOnboardingFrame(ONBOARDING_STATES.CHECKING);
+      const started = await nativeStart();
+      if (!started.ok) {
+        const next = failureOnboardingState(started.errorCode, ONBOARDING_STATES.RUNNING_UNCONNECTED);
+        if (next === ONBOARDING_STATES.ENGINE_OUTDATED) nativeLastProbe = { ...(nativeLastProbe || {}), ok: true, installed: true, engineRunning: true, compatible: false };
+        setOnboardingBusy(false);
+        applyOnboardingFrame(next, nativeFriendlyError(started.errorCode));
+        return;
+      }
+      nativeLastProbe = { ...(nativeLastProbe || {}), ...started, ok: true };
+      const connection = await connectWithNative();
+      await finishNativeConnect(connection, ONBOARDING_STATES.RUNNING_UNCONNECTED);
+      return;
+    }
+    if (onboardingState === ONBOARDING_STATES.RUNNING_UNCONNECTED) {
+      setOnboardingBusy(true);
+      // Keep this screen visible while reconnecting; only the buttons lock.
+      onboarding.classList.add('is-busy');
+      const connection = await connectWithNative();
+      await finishNativeConnect(connection, ONBOARDING_STATES.RUNNING_UNCONNECTED);
+    }
+  } catch {
+    setOnboardingBusy(false);
+    setOnboardingHint('操作未完成，请重试。');
+  }
+}
+
+async function onOnboardingRepair() {
+  if (onboardingBusy) return;
+  try {
+    setOnboardingBusy(true);
+    applyOnboardingFrame(ONBOARDING_STATES.CHECKING);
+    const repaired = await nativeRepair();
+    if (!repaired.ok) {
+      const next = failureOnboardingState(repaired.errorCode, ONBOARDING_STATES.RUNNING_UNCONNECTED);
+      if (next === ONBOARDING_STATES.ENGINE_OUTDATED) nativeLastProbe = { ...(nativeLastProbe || {}), ok: true, installed: true, engineRunning: true, compatible: false };
+      setOnboardingBusy(false);
+      applyOnboardingFrame(next, nativeFriendlyError(repaired.errorCode));
+      return;
+    }
+    nativeLastProbe = { ...(nativeLastProbe || {}), ...repaired, ok: true };
+    const connection = await connectWithNative();
+    await finishNativeConnect(connection, ONBOARDING_STATES.INSTALLED_STOPPED);
+  } catch {
+    setOnboardingBusy(false);
+    applyOnboardingFrame(ONBOARDING_STATES.RUNNING_UNCONNECTED, '自动修复没有成功，请重新运行 FastDownload 安装程序。');
+  }
+}
+
+async function openDownloadPage(url) {
+  try {
+    await chrome.tabs.create({ url, active: true });
+  } catch {
+    setOnboardingHint('无法打开浏览器页面，请手动访问 Gitee 或 GitHub 的 FastDownload 发布页面。');
+  }
 }
 
 function formatHistoryTime(value) {
@@ -1075,7 +1374,18 @@ async function init() {
   addButton.addEventListener('click', () => addUrls());
   $('#openSettings').addEventListener('click', () => chrome.runtime.openOptionsPage());
   $('#bannerSettings').addEventListener('click', () => chrome.runtime.openOptionsPage());
-  $('#retryConnection').addEventListener('click', () => refresh());
+  $('#retryConnection').addEventListener('click', async () => {
+    if (settings?.connectionMode === 'manual') await refresh();
+    else await initializeConnection({ userInitiated: true });
+  });
+  onboardingPrimary.addEventListener('click', onOnboardingPrimary);
+  onboardingSecondary.addEventListener('click', onOnboardingRepair);
+  onboardingRetry.addEventListener('click', () => {
+    if (!onboardingBusy) initializeConnection({ userInitiated: true }).catch(() => {});
+  });
+  onboardingManual.addEventListener('click', () => chrome.runtime.openOptionsPage());
+  downloadGitee.addEventListener('click', () => openDownloadPage(NATIVE_DOWNLOAD_LINKS.gitee));
+  downloadGithub.addEventListener('click', () => openDownloadPage(NATIVE_DOWNLOAD_LINKS.github));
   taskList.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-action]');
     if (button) runTaskAction(button);
@@ -1112,15 +1422,19 @@ async function init() {
   }
   updateUrlCount();
   addButton.disabled = true;
-  await refresh();
+  await initializeConnection();
   chrome.runtime.sendMessage({ type: 'fastdownload:sync-history' }).catch(() => {});
   pollTimer = setInterval(() => {
-    if (document.visibilityState === 'visible') refresh();
+    if (document.visibilityState === 'visible' && onboardingState === ONBOARDING_STATES.CONNECTED) refresh();
   }, settings.pollIntervalMs);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      refresh();
-      chrome.runtime.sendMessage({ type: 'fastdownload:sync-history' }).catch(() => {});
+      if (onboardingState === ONBOARDING_STATES.CONNECTED) {
+        refresh();
+        chrome.runtime.sendMessage({ type: 'fastdownload:sync-history' }).catch(() => {});
+      } else if (onboardingState !== ONBOARDING_STATES.CHECKING) {
+        initializeConnection({ userInitiated: true }).catch(() => {});
+      }
     }
   });
 }

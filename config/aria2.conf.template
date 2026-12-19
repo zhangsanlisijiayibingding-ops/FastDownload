@@ -61,4 +61,4 @@ enable-peer-exchange=false
 log-level=error
 console-log-level=error
 summary-interval=0
-user-agent=FastDownload/1.1.1 (aria2)
+user-agent=FastDownload/1.2.0 (aria2)

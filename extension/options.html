@@ -24,7 +24,42 @@
     </header>
 
     <main>
-      <section class="card" aria-labelledby="connTitle">
+      <section class="card" aria-labelledby="autoConnectTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="autoConnectTitle">自动连接</h2>
+            <p>推荐。安装 FastDownload 1.2.0 后，扩展会自动找到并连接本机下载服务，无需手动填写密钥。</p>
+          </div>
+          <span id="autoConnectPill" class="mini-pill">等待检测</span>
+        </div>
+        <div class="mode-grid" role="radiogroup" aria-label="连接方式">
+          <label class="mode-option" for="connectionModeAuto">
+            <input id="connectionModeAuto" type="radio" name="connectionMode" value="auto" checked>
+            <span>
+              <strong>自动连接</strong>
+              <small>通过本机受信任组件连接，不显示密钥，适合绝大多数用户。</small>
+            </span>
+          </label>
+          <label class="mode-option" for="connectionModeManual">
+            <input id="connectionModeManual" type="radio" name="connectionMode" value="manual">
+            <span>
+              <strong>手动连接（兼容）</strong>
+              <small>保留原有方式，在高级设置中自行填写本机连接地址和密钥。</small>
+            </span>
+          </label>
+        </div>
+        <div class="actions-row">
+          <button id="autoConnectButton" class="btn btn-primary" type="button">立即连接</button>
+          <span id="autoConnectResult" class="inline-result" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <details id="advancedConnection" class="advanced-card">
+        <summary>
+          <span>高级连接设置</span>
+          <small>手动连接（RPC 地址与密钥），通常无需展开</small>
+        </summary>
+      <section class="card advanced-inner" aria-labelledby="connTitle">
         <div class="card-head">
           <div>
             <h2 id="connTitle">RPC 连接</h2>
@@ -52,6 +87,7 @@
           <span id="testResult" class="inline-result" role="status" aria-live="polite"></span>
         </div>
       </section>
+      </details>
 
       <section class="card" aria-labelledby="downloadTitle">
         <div class="card-head">
@@ -66,27 +102,34 @@
             <input id="downloadDir" type="text" spellcheck="false" placeholder="留空则使用 aria2.conf 的 dir（默认是用户 Downloads）">
             <small>示例：<code>%USERPROFILE%\Downloads\FastDownload</code>。目录必须已存在且 aria2 进程有写入权限。</small>
           </label>
-          <label class="field">
-            <span>分片数 split</span>
-            <input id="split" type="number" min="1" max="16" step="1" value="8">
-          </label>
-          <label class="field">
-            <span>单服务器最大连接</span>
-            <input id="maxConnection" type="number" min="1" max="16" step="1" value="8">
-          </label>
-          <label class="field">
-            <span>最小分片大小</span>
-            <select id="minSplitSize">
-              <option value="1M">1M</option>
-              <option value="5M">5M</option>
-              <option value="10M" selected>10M</option>
-              <option value="20M">20M</option>
-              <option value="50M">50M</option>
-            </select>
-          </label>
-          <div class="field hint-box">
-            <span>建议</span>
-            <p>默认 8 连接 / 8 分片适合大多数 HTTP 服务器；服务器限速时提高连接数通常没有帮助。</p>
+          <div class="span-2 advanced-params">
+            <details>
+              <summary>高级下载参数</summary>
+              <div class="grid">
+                <label class="field">
+                  <span>分片数 split</span>
+                  <input id="split" type="number" min="1" max="16" step="1" value="8">
+                </label>
+                <label class="field">
+                  <span>单服务器最大连接</span>
+                  <input id="maxConnection" type="number" min="1" max="16" step="1" value="8">
+                </label>
+                <label class="field">
+                  <span>最小分片大小</span>
+                  <select id="minSplitSize">
+                    <option value="1M">1M</option>
+                    <option value="5M">5M</option>
+                    <option value="10M" selected>10M</option>
+                    <option value="20M">20M</option>
+                    <option value="50M">50M</option>
+                  </select>
+                </label>
+                <div class="field hint-box">
+                  <span>建议</span>
+                  <p>默认 8 连接 / 8 分片适合大多数 HTTP 服务器；服务器限速时提高连接数通常没有帮助。</p>
+                </div>
+              </div>
+            </details>
           </div>
           <label class="option-check span-2" for="preserveRemoteTime">
             <input id="preserveRemoteTime" type="checkbox">

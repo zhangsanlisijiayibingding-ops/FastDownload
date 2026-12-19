@@ -1,6 +1,7 @@
 import { Aria2Client } from './lib/aria2.js';
 import { DEFAULT_SETTINGS, loadSettings, normalizeRpcUrl, saveSettings } from './lib/settings.js';
 import { redactText } from './lib/privacy.js';
+import { nativeProbe, nativeConnect, nativeFriendlyError } from './lib/native-bridge.js';
 import {
   loadSiteAuthRules,
   normalizeSiteOrigin,
@@ -27,6 +28,12 @@ const heroStatusText = $('#heroStatusText');
 const testResult = $('#testResult');
 const saveHint = $('#saveHint');
 const saveButton = $('#saveButton');
+const connectionModeAuto = $('#connectionModeAuto');
+const connectionModeManual = $('#connectionModeManual');
+const autoConnectButton = $('#autoConnectButton');
+const autoConnectResult = $('#autoConnectResult');
+const autoConnectPill = $('#autoConnectPill');
+const advancedConnection = $('#advancedConnection');
 const siteAuthOrigin = $('#siteAuthOrigin');
 const siteAuthType = $('#siteAuthType');
 const siteAuthToken = $('#siteAuthToken');
@@ -39,6 +46,7 @@ const siteAuthCount = $('#siteAuthCount');
 
 let settings = null;
 let siteAuthRules = [];
+let autoConnectBusy = false;
 
 function setHero(state, text) {
   heroStatus.className = `hero-status ${state}`;
@@ -55,7 +63,24 @@ function setSaveHint(text, tone = '') {
   saveHint.style.color = tone === 'error' ? 'var(--danger)' : tone === 'ok' ? 'var(--ok)' : '';
 }
 
+function selectedConnectionMode() {
+  return connectionModeManual?.checked ? 'manual' : 'auto';
+}
+
+function setAutoResult(text, tone = '') {
+  autoConnectResult.textContent = text || '';
+  autoConnectResult.className = `inline-result${tone ? ` is-${tone}` : ''}`;
+}
+
+function setAutoPill(state, text) {
+  autoConnectPill.className = `mini-pill${state ? ` ${state}` : ''}`;
+  autoConnectPill.textContent = text;
+}
+
 function populate(values) {
+  connectionModeAuto.checked = values.connectionMode !== 'manual';
+  connectionModeManual.checked = values.connectionMode === 'manual';
+  if (values.connectionMode === 'manual') advancedConnection.open = true;
   rpcUrl.value = values.rpcUrl;
   rpcSecret.value = values.rpcSecret;
   downloadDir.value = values.downloadDir;
@@ -107,11 +132,102 @@ async function testConnection({ quiet = false } = {}) {
   }
 }
 
+async function autoConnectNow({ quiet = false } = {}) {
+  if (autoConnectBusy) return false;
+  autoConnectBusy = true;
+  autoConnectButton.disabled = true;
+  if (!quiet) setAutoResult('正在连接本机服务…');
+  try {
+    const connection = await nativeConnect();
+    if (connection.ok) {
+      settings = await saveSettings({
+        connectionMode: 'auto',
+        rpcUrl: connection.rpcUrl,
+        rpcSecret: connection.rpcSecret
+      });
+      const wasOpen = advancedConnection.open;
+      populate(settings);
+      advancedConnection.open = wasOpen && settings.connectionMode === 'manual';
+      setHero('is-online', `aria2 ${connection.engineVersion || ''} 在线`);
+      setAutoPill('is-online', '已连接');
+      setAutoResult('已连接到本机下载服务，无需手动填写密钥。', 'ok');
+      return true;
+    }
+    const label = connection.errorCode === 'ENGINE_OUTDATED' ? '需要升级'
+      : (connection.errorCode === 'ENGINE_NOT_INSTALLED' ? '未安装' : '未连接');
+    setAutoPill('is-offline', label);
+    setHero('is-offline', '未连接');
+    setAutoResult(nativeFriendlyError(connection.errorCode), 'error');
+    return false;
+  } catch {
+    setAutoPill('is-offline', '未连接');
+    setAutoResult('本机下载服务暂时不可用，请重试。', 'error');
+    return false;
+  } finally {
+    autoConnectBusy = false;
+    autoConnectButton.disabled = false;
+  }
+}
+
+async function refreshAutoConnectionUi() {
+  const mode = selectedConnectionMode();
+  autoConnectButton.classList.toggle('hidden', mode !== 'auto');
+  if (mode === 'manual') {
+    setAutoPill('', '手动模式');
+    setAutoResult('当前为手动连接模式，请在下方高级设置中填写连接信息。');
+    return;
+  }
+  setAutoPill('', '正在检测…');
+  let probe;
+  try { probe = await nativeProbe(); }
+  catch { probe = { ok: false, errorCode: 'NATIVE_HOST_UNAVAILABLE' }; }
+  if (!probe.ok) {
+    if (settings?.rpcSecret && await testConnection({ quiet: true })) {
+      setAutoPill('is-online', '已连接');
+      setAutoResult('已通过已保存的连接信息连接到本机服务。', 'ok');
+      return;
+    }
+    setAutoPill('is-offline', '未检测到');
+    setHero('is-offline', '未检测到本机服务');
+    setAutoResult('自动连接暂不可用。请确认已安装 FastDownload 1.2.0，或切换到手动连接。');
+    return;
+  }
+  if (!probe.installed) {
+    setAutoPill('is-offline', '未安装');
+    setHero('is-offline', '未安装本机服务');
+    setAutoResult('尚未安装 FastDownload 1.2.0 Windows 配套程序。');
+    return;
+  }
+  if (probe.compatible === false) {
+    setAutoPill('is-offline', '需要升级');
+    setHero('is-offline', '需要升级');
+    setAutoResult('本机下载引擎版本过旧，请运行 FastDownload 1.2.0 安装程序升级。');
+    return;
+  }
+  if (!probe.engineRunning) {
+    setAutoPill('is-offline', '服务未运行');
+    setHero('is-offline', '服务未运行');
+    setAutoResult('下载服务尚未启动，请在扩展弹窗中启动或修复本地服务。');
+    return;
+  }
+  if (!probe.connected) {
+    setAutoPill('', '需要连接');
+    setHero('is-offline', '等待连接');
+    setAutoResult('点击“立即连接”完成自动连接。');
+    return;
+  }
+  setAutoPill('is-online', '已连接');
+  setHero('is-online', `aria2 ${probe.engineVersion || ''} 在线`);
+  setAutoResult('已连接到本机下载服务，无需手动填写密钥。', 'ok');
+}
+
 async function onSave() {
   const wantsAuto = autoIntercept.checked;
+  const mode = selectedConnectionMode();
   const secret = rpcSecret.value.trim();
-  if (!secret) {
-    setSaveHint('请先填写 RPC Secret。', 'error');
+  if (mode === 'manual' && !secret) {
+    advancedConnection.open = true;
+    setSaveHint('手动连接需要填写 RPC Secret。', 'error');
     rpcSecret.focus();
     return;
   }
@@ -130,6 +246,7 @@ async function onSave() {
       }
     }
     const next = await saveSettings({
+      connectionMode: mode,
       rpcUrl: rpcUrl.value,
       rpcSecret: secret,
       downloadDir: downloadDir.value.trim(),
@@ -150,12 +267,20 @@ async function onSave() {
       await chrome.runtime.sendMessage({ type: 'fastdownload:refresh-permissions' }).catch(() => {});
     }
     await refreshPermissionUi();
+    let autoConnected = false;
+    if (mode === 'auto') {
+      autoConnected = await autoConnectNow({ quiet: true });
+      if (!autoConnected) {
+        setSaveHint('其他设置已保存；自动连接暂未成功，请在扩展弹窗中完成首次引导。', 'error');
+        return;
+      }
+    }
     if (!adaptiveSync?.ok || (!next.adaptiveConnections && adaptiveSync.tracked > 0)) {
       setSaveHint('设置已保存；部分任务的连接数恢复将在后台重试。', 'error');
     } else {
       setSaveHint(`已保存 ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`, 'ok');
     }
-    await testConnection({ quiet: true });
+    if (mode === 'manual') await testConnection({ quiet: true });
   } catch (error) {
     setSaveHint(redactText(error.message), 'error');
   } finally {
@@ -328,6 +453,7 @@ async function init() {
   populate(settings);
   await refreshPermissionUi();
   await reloadSiteAuthRules();
+  await refreshAutoConnectionUi();
   siteAuthToken.placeholder = '粘贴个人 API Token';
   siteAuthSave.addEventListener('click', () => onSaveSiteAuth());
   siteAuthClearForm.addEventListener('click', () => {
@@ -371,6 +497,21 @@ async function init() {
     preserveRemoteTime.checked = DEFAULT_SETTINGS.preserveRemoteTime === true;
     setSaveHint('已恢复参数默认值，点击保存后生效');
   });
+  for (const radio of [connectionModeAuto, connectionModeManual]) {
+    radio.addEventListener('change', () => {
+      if (radio.checked) {
+        const manual = selectedConnectionMode() === 'manual';
+        advancedConnection.open = manual;
+        autoConnectButton.classList.toggle('hidden', manual);
+        setAutoPill('', manual ? '手动模式' : '等待保存');
+        setAutoResult(manual
+          ? '手动连接已选择，请在高级设置中填写连接信息并测试。'
+          : '自动连接已选择，保存设置或点击“立即连接”完成连接。');
+        setSaveHint('有未保存的修改');
+      }
+    });
+  }
+  autoConnectButton.addEventListener('click', () => autoConnectNow());
   saveButton.addEventListener('click', () => onSave());
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
@@ -378,11 +519,13 @@ async function init() {
       onSave();
     }
   });
-  if (settings.rpcSecret) {
-    await testConnection({ quiet: true });
-  } else {
-    setHero('is-offline', '未配置 Secret');
-    setResult('从本机 config\\secret.txt 读取 Secret 后填入。');
+  if (selectedConnectionMode() === 'manual') {
+    if (settings.rpcSecret) {
+      await testConnection({ quiet: true });
+    } else {
+      setHero('is-offline', '未配置 Secret');
+      setResult('请填写本机 RPC Secret，或切换为自动连接。');
+    }
   }
 }
 

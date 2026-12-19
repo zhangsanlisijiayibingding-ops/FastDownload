@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0 - 2026-12-19（正式发布）
+
+- 新增标准中文 Windows 图形安装程序 `FastDownload-1.2.0-Setup-x64.exe`（Inno Setup 6.7.4）：按用户安装、自定义目录、开机启动选项、完成页打开 Edge 官方扩展商店、全新安装/升级/修复/卸载与安装失败自动回滚；安装程序无需管理员权限、无需用户安装 PowerShell 7 或手动解压 ZIP。
+- 新增 .NET Framework 4.8 本地组件 `FastDownload.Manager.exe` 与 `FastDownload.NativeHost.exe`（源码位于 `native/`）：管理受管 aria2 引擎、RPC Secret/配置/数据 ACL、代理策略、开机启动和 Native Messaging；不重写 aria2 下载核心。
+- 保留 1.1.x 代理策略：Manager 内置 .NET `proxy-watch` 守护，按 `config\proxy.json`（`auto`/`proxy`/`direct`）与系统代理/本地核心状态启动并热切换代理，无活动任务时通过 `aria2.changeGlobalOption` 更新，不重启引擎、不修改系统代理。
+- 新增 Native Messaging 自动连接：生产 Host 仅允许官方 Edge 扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio`，仅暴露 `status`/`connect`/`start`/`repair` 固定命令；回环 RPC 地址与 Secret 仅在授权 origin 的认证成功后返回；开发用 `.dev` Host、开发扩展 ID 与注册键独立编译/注册，不进入生产安装包。
+- 扩展 `manifest.json` 升级到 `1.2.0`，仅新增必要静态权限 `nativeMessaging`；原有 `host_permissions`、可选 `downloads`/`webRequest` 等权限不扩大，不新增遥测、Cookie/History/Tabs 或远程脚本。
+- 新增首次使用引导：未安装（Gitee 国内下载 / GitHub 下载）、已安装未运行（启动/修复本地服务）、运行未连接（自动连接/修复）、引擎过旧（升级提示）、已连接（正常下载界面）；默认界面不显示 RPC/端口/Secret，高级设置保留手动连接与高级下载参数。
+- 新增自动连接兼容与管理设置页改版：支持“自动连接（推荐）/ 手动连接（兼容）”切换、即时服务状态和普通用户可理解的错误提示；保留原有手动连接作为兼容备用。
+- 升级保留用户配置、RPC Secret、下载目录、会话/暂停任务、历史及 Edge 扩展本地存储；旧 `{app}\extension` 解压扩展目录不被覆盖，1.2.0 扩展快照写入 `{app}\extension-1.2.0`；旧 `FastDownload aria2` 计划任务迁移为 HKCU 启动项，避免重复引擎/任务。
+- 卸载加固：`remove-data` 只按固定文件名清理 FastDownload 自有的配置/会话/日志/测试状态及安全的 Setup 备份目录，不递归删除可能包含用户文件的 `config/` 或 `data/`；默认/自定义下载目录和用户文件始终不删除。
+- 新增测试：`Test-NativeOnboarding.mjs`、`Test-NativeHost-Security.py`、隔离安装/升级/回滚/卸载及真实 Edge 自动连接/首次引导/新旧版本兼容验证；技术调研、安装步骤、安全审查、回滚方案和测试限制见 `docs/*-1.2.0.md`。
+- 已知限制：安装器/C# 组件未代码签名（SmartScreen 可能提示）；真实重启后的开机自启动与绝对干净 Windows（无 PowerShell 7/aria2）环境尚未实测；Edge 商店 1.2.0 扩展更新需单独提交审核。未修改 GitHub/Gitee 旧版本标签，未删除旧版本。
+
 ## 1.1.1 - 2026-12-18（修复版本）
 
 - 通用文件名修复：当下载 URL 最后路径段含 percent-encoding（中文、空格、符号等任意站点/语言）时，扩展解码并规范化文件名后通过 aria2 `out` 提交，不再把 `%E8...` 编码串保存为文件名；非法 Windows 字符、保留设备名、过长名称（截断时保留扩展名）和路径穿越输入均安全处理，未编码的普通地址仍沿用 aria2 原生规则。服务器返回 `Content-Disposition` 文件名时优先保留服务器文件名（在已有 host 权限的 origin 上通过匿名单字节 Range 预检读取），不覆盖其他网站的正常命名。

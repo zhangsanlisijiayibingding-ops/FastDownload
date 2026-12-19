@@ -1,6 +1,7 @@
 import { Aria2Client, isAria2GoneError } from './lib/aria2.js';
 import { createAdaptiveState, parseSizeBytes, stepAdaptiveState } from './lib/adaptive.js';
-import { loadSettings, markSubmitted, wasRecentlySubmitted, downloadOptions, autoInterceptDownloadOptions } from './lib/settings.js';
+import { loadSettings, saveSettings, markSubmitted, wasRecentlySubmitted, downloadOptions, autoInterceptDownloadOptions } from './lib/settings.js';
+import { nativeProbe, nativeConnect } from './lib/native-bridge.js';
 import { withDecodedUrlFileName } from './lib/filename.js';
 import { interceptDownload, recoverInterceptions } from './lib/intercept.js';
 import { isUrlFingerprint, redactError, redactText, redactUrl, sanitizePendingEntry, sanitizeStatusRecord, urlFingerprint } from './lib/privacy.js';
@@ -1214,6 +1215,44 @@ function recoverPendingInterceptions() {
   return recoveryPromise;
 }
 
+let nativeAutoConnectPromise = null;
+
+/**
+ * Background auto-connect only promotes an already authenticated local engine
+ * into normal extension settings. It never starts a stopped engine and never
+ * runs in manual mode, so existing manual configurations stay untouched.
+ */
+async function maybeAutoConnectFromNative({ force = false } = {}) {
+  if (!chrome.runtime?.sendNativeMessage) return { ok: false, skipped: true, reason: 'unsupported' };
+  if (nativeAutoConnectPromise) return nativeAutoConnectPromise;
+  nativeAutoConnectPromise = (async () => {
+    const current = await loadSettings();
+    if (current.connectionMode === 'manual') return { ok: false, skipped: true, reason: 'manual' };
+    const sessionStore = chrome.storage?.session;
+    if (!force && sessionStore?.get && sessionStore?.set) {
+      const stamp = await sessionStore.get({ nativeAutoConnectAt: 0 }).catch(() => ({}));
+      if (Date.now() - Number(stamp?.nativeAutoConnectAt || 0) < 20000) return { ok: false, skipped: true, reason: 'throttled' };
+      await sessionStore.set({ nativeAutoConnectAt: Date.now() }).catch(() => {});
+    }
+    const probe = await nativeProbe();
+    if (!probe.ok || !probe.installed || !probe.connected || probe.compatible === false) {
+      return {
+        ok: false,
+        state: probe.ok ? (probe.compatible === false ? 'engine_outdated' : 'not_connected') : 'not_installed'
+      };
+    }
+    const connection = await nativeConnect();
+    if (!connection.ok) {
+      return { ok: false, state: connection.errorCode === 'ENGINE_OUTDATED' ? 'engine_outdated' : 'connect_failed' };
+    }
+    await saveSettings({ rpcUrl: connection.rpcUrl, rpcSecret: connection.rpcSecret });
+    await initializeHistory().catch(() => {});
+    ensureHistoryWatcher(await loadSettings());
+    return { ok: true, engineVersion: connection.engineVersion || '' };
+  })().finally(() => { nativeAutoConnectPromise = null; });
+  return nativeAutoConnectPromise;
+}
+
 if (chrome.alarms?.onAlarm) {
   chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm?.name === ALARM_NAME) recoverPendingInterceptions().catch(() => {});
@@ -1230,6 +1269,12 @@ chrome.permissions.onAdded.addListener(() => {
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message || typeof message.type !== 'string') return false;
+  if (message.type === 'fastdownload:native-auto-connect') {
+    maybeAutoConnectFromNative({ force: true })
+      .then((result) => sendResponse(result))
+      .catch((error) => sendResponse({ ok: false, error: redactError(error) }));
+    return true;
+  }
   if (message.type === 'fastdownload:register-adaptive-task') {
     registerAdaptiveTask(message.gid)
       .then((registered) => sendResponse({ ok: true, registered }))
@@ -1293,6 +1338,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 ensureMenus().catch(() => {});
 ensureDownloadsListener().catch(() => {});
+maybeAutoConnectFromNative().catch(() => {});
 sanitizeStoredPrivacy()
   .catch(() => {})
   .then(recoverPendingInterceptions)

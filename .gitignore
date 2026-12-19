@@ -28,6 +28,11 @@ docs/screenshots/options-*.png
 node_modules/
 dist/
 build/
+native/dist/
+native/dist-test/
+dev-extension/
+dev-extension-old111/
+*.tmp
 
 # OS / editor
 .DS_Store
