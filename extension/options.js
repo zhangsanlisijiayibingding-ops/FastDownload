@@ -189,19 +189,19 @@ async function refreshAutoConnectionUi() {
     }
     setAutoPill('is-offline', '未检测到');
     setHero('is-offline', '未检测到本机服务');
-    setAutoResult('自动连接暂不可用。请确认已安装 FastDownload 1.2.0，或切换到手动连接。');
+    setAutoResult('自动连接暂不可用。请确认已安装 FastDownload 1.2.1，或切换到手动连接。');
     return;
   }
   if (!probe.installed) {
     setAutoPill('is-offline', '未安装');
     setHero('is-offline', '未安装本机服务');
-    setAutoResult('尚未安装 FastDownload 1.2.0 Windows 配套程序。');
+    setAutoResult('尚未安装 FastDownload 1.2.1 Windows 配套程序。');
     return;
   }
   if (probe.compatible === false) {
     setAutoPill('is-offline', '需要升级');
     setHero('is-offline', '需要升级');
-    setAutoResult('本机下载引擎版本过旧，请运行 FastDownload 1.2.0 安装程序升级。');
+    setAutoResult('本机下载引擎版本过旧，请运行 FastDownload 1.2.1 安装程序升级。');
     return;
   }
   if (!probe.engineRunning) {

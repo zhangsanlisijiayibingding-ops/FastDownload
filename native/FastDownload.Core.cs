@@ -18,7 +18,7 @@ namespace FastDownload.Native
     public static class AppConstants
     {
         public const string Product = "FastDownload";
-        public const string AppVersion = "1.2.0";
+        public const string AppVersion = "1.2.1";
         public const string Aria2MinVersion = "1.37.0";
         public const string Aria2ExpectedSha256 = "79CB8706019AE0BE40D33AEB81A943ECEFDCD4F9AB9FAB675AC97E131991F389";
         public const string PatchExpectedSha256 = "3400405501A60DA7CFF5222B895870717046EB0316401745485ED0985AD03C79";
@@ -946,10 +946,39 @@ namespace FastDownload.Native
             {
                 string stateDir = Path.Combine(Root, ".test-state");
                 FsUtil.EnsureDirectory(stateDir);
+                string statePath = Path.Combine(stateDir, "startup.json");
+                string desiredValue = enabled ? StartupCommand() : null;
+                int writes = 0;
+                if (File.Exists(statePath))
+                {
+                    try
+                    {
+                        Dictionary<string, object> existing = JsonUtil.DeserializeObject(File.ReadAllText(statePath, Encoding.UTF8));
+                        bool existingEnabled = JsonUtil.GetBool(existing, "enabled", false);
+                        string existingValue = JsonUtil.GetString(existing, "value", null);
+                        object rawWrites;
+                        if (existing.TryGetValue("writes", out rawWrites) && rawWrites != null)
+                        {
+                            int.TryParse(Convert.ToString(rawWrites, CultureInfo.InvariantCulture), out writes);
+                        }
+                        if (existingEnabled == enabled && string.Equals(existingValue, desiredValue, StringComparison.Ordinal)) return;
+                    }
+                    catch { }
+                }
                 Dictionary<string, object> state = new Dictionary<string, object>();
                 state["enabled"] = enabled;
-                state["value"] = enabled ? StartupCommand() : null;
-                FsUtil.WriteUtf8NoBom(Path.Combine(stateDir, "startup.json"), JsonUtil.Serialize(state));
+                state["value"] = desiredValue;
+                state["writes"] = writes + 1;
+                FsUtil.WriteUtf8NoBom(statePath, JsonUtil.Serialize(state));
+                return;
+            }
+            string current = ReadStartupRegistryValue();
+            if (enabled)
+            {
+                if (string.Equals(current, StartupCommand(), StringComparison.Ordinal)) return;
+            }
+            else if (string.IsNullOrEmpty(current))
+            {
                 return;
             }
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(AppConstants.RunRegistryPath))
@@ -1205,7 +1234,7 @@ namespace FastDownload.Native
             m["version"] = AppConstants.AppVersion;
             m["installedAt"] = DateTime.Now.ToString("o", CultureInfo.InvariantCulture);
             m["installDir"] = Root;
-            m["extensionDir"] = Path.Combine(Root, "extension-1.2.0");
+            m["extensionDir"] = Path.Combine(Root, "extension-1.2.1");
             m["downloadDir"] = ReadConfigDownloadDir();
             m["aria2Version"] = engineVersion ?? AppConstants.Aria2MinVersion;
             m["aria2BinarySha256"] = binaryHash;
@@ -1216,7 +1245,7 @@ namespace FastDownload.Native
             m["nativeHostName"] = AppConstants.NativeHostName;
             m["nativeHostManifest"] = NativeHostManifestPath;
             m["startupEnabled"] = startupEnabled;
-            m["installer"] = "FastDownload-1.2.0-Setup-x64";
+            m["installer"] = "FastDownload-1.2.1-Setup-x64";
             FsUtil.WriteUtf8NoBom(Path.Combine(Root, "install-manifest.json"), JsonUtil.Serialize(m));
         }
 
@@ -1244,7 +1273,7 @@ namespace FastDownload.Native
                 // Upgrading a legacy ZIP install (1.1.x) has no previous Inno
                 // uninstall entry. If finalize failed, remove the fresh Inno
                 // entry created by Setup so Apps & Features does not show an
-                // orphaned 1.2.0 installation. A restored 1.2.x snapshot keeps
+                // orphaned 1.2.x installation. A restored 1.2.x snapshot keeps
                 // its own valid uninstaller and registry entry.
                 if (!File.Exists(Path.Combine(Root, "unins000.exe")))
                 {

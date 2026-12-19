@@ -1,8 +1,8 @@
-﻿; FastDownload 1.2.0 graphical installer (Inno Setup 6.7.4+)
+﻿; FastDownload 1.2.1 graphical installer (Inno Setup 6.7.4+)
 ; Build with installer\build.ps1. Keep this file UTF-8 with BOM for Chinese literals.
 
 #define MyAppName "FastDownload"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.2.1"
 #define MyAppPublisher "FastDownload"
 #define MyAppExeName "FastDownload.Manager.exe"
 #ifndef StageDir
@@ -12,7 +12,7 @@
   #define OutputDir AddBackslash(SourcePath) + "..\dist"
 #endif
 #ifndef OutputBaseFilename
-  #define OutputBaseFilename "FastDownload-1.2.0-Setup-x64"
+  #define OutputBaseFilename "FastDownload-1.2.1-Setup-x64"
 #endif
 #ifdef TestBuild
   #define MyAppId "{{C8F7D4E3-7B2D-4B3F-8B6C-8D3A5E9F2B31}"
@@ -28,9 +28,9 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-VersionInfoVersion=1.2.0.0
-VersionInfoProductVersion=1.2.0.0
-VersionInfoTextVersion=1.2.0
+VersionInfoVersion=1.2.1.0
+VersionInfoProductVersion=1.2.1.0
+VersionInfoTextVersion=1.2.1
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} {#MyAppVersion} Setup
 VersionInfoProductName={#MyAppName}
@@ -52,8 +52,9 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 UsePreviousAppDir=yes
+UsePreviousTasks=yes
 SetupLogging=yes
-CloseApplications=yes
+CloseApplications=no
 RestartApplications=no
 SetupMutex=FastDownloadSetupMutex
 
@@ -61,11 +62,11 @@ SetupMutex=FastDownloadSetupMutex
 Name: "chinesesimplified"; MessagesFile: "assets\ChineseSimplified.isl"
 
 [Tasks]
-Name: "startup"; Description: "登录 Windows 时自动启动 FastDownload 下载服务（推荐）"; GroupDescription: "开机启动："; Flags: checkedonce
+Name: "startup"; Description: "登录 Windows 时自动启动 FastDownload 下载服务（推荐）"; GroupDescription: "开机启动："
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Excludes: "extension,extension\*"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#StageDir}\extension\*"; DestDir: "{app}\extension-1.2.0"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\extension\*"; DestDir: "{app}\extension-1.2.1"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#StageDir}\extension\*"; DestDir: "{app}\extension"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: ShouldSeedLegacyExtensionPath
 Source: "{#StageDir}\FastDownload.Manager.exe"; DestDir: "{tmp}"; DestName: "FastDownload.Manager.exe"; Flags: dontcopy noencryption ignoreversion
 
@@ -107,7 +108,7 @@ begin
   // Never overwrite an existing unpacked 1.1.x extension at {app}\extension:
   // Edge loads that directory directly and its storage is keyed by its ID.
   // Fresh installs still get a ready-to-load extension here; every install
-  // also gets the immutable 1.2.0 snapshot in {app}\extension-1.2.0.
+  // also gets the immutable 1.2.1 snapshot in {app}\extension-1.2.1.
   Result := not FileExists(ExpandConstant('{app}\extension\manifest.json'));
 end;
 
@@ -161,7 +162,7 @@ begin
   Result := True;
   if not RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', Release) or (Release < 528040) then
   begin
-    SuppressibleMsgBox('FastDownload 1.2.0 需要 Windows 10 1903 或更高版本自带的 .NET Framework 4.8。' + #13#10 +
+    SuppressibleMsgBox('FastDownload 1.2.1 需要 Windows 10 1903 或更高版本自带的 .NET Framework 4.8。' + #13#10 +
       '请先通过 Windows Update 更新系统，然后重新运行安装程序。', mbError, MB_OK, IDOK);
     Result := False;
   end;
@@ -170,7 +171,7 @@ end;
 procedure InitializeWizard();
 begin
   WizardForm.WelcomeLabel2.Caption :=
-    '欢迎安装 FastDownload 1.2.0。' + #13#10#13#10 +
+    '欢迎安装 FastDownload 1.2.1。' + #13#10#13#10 +
     '安装程序会安装本机下载引擎和自动连接组件，无需管理员权限，也无需单独安装 PowerShell 7。' + #13#10 +
     '支持全新安装、升级和修复；已有下载任务、历史记录、配置和用户文件会保留。' + #13#10#13#10 +
     '点击“下一步”继续。';

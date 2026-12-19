@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1 - 2026-12-19（稳定性修复版）
+
+- 修复图形安装程序升级/修复时擅自取消用户原有开机启动偏好的问题：`installer/FastDownload.iss` 显式使用 `UsePreviousTasks=yes` 并移除 `startup` 任务的 `checkedonce`，不带 `/TASKS` 重跑安装器时沿用上次任务选择；`/TASKS=startup` 与 `/TASKS=!startup` 仍可显式覆盖。
+- `FastDownload.Manager.exe` 的 `RegisterStartup` 改为幂等：`HKCU\...\Run\FastDownload` 已等于目标命令时不再重复写入，已关闭且值不存在时不再重复删除；避免升级/修复被第三方启动项防护误判为重新添加，从而保护用户的开机启动偏好。
+- 修复真实 1.2.0→1.2.1 升级验收发现的安装器关闭流程缺陷：安装器设置 `CloseApplications=no`，不再让 Inno Setup 的 RestartManager 尝试关闭无法响应关闭消息的 `FastDownload.Manager.exe proxy-watch` / `aria2c.exe`；统一由 `PrepareToInstall` 调用 `FastDownload.Manager.exe prepare` 停止代理守护、保存会话并关闭受管 aria2，再替换文件。修复后重新通过隔离生命周期测试与真实本机升级验收。
+- 修复扩展弹窗保持打开时自动接管验证标签不实时刷新的问题：`extension/popup.js` 在 `chrome.storage.onChanged` 检测到 `lastAutoIntercept` 变化时调用现有 `updateVerificationState()`，后台完成 SHA-256 校验后弹窗即时显示“已验证/校验失败”等状态，无需关闭或刷新弹窗。
+- 本次修复不新增功能、权限、定时器、轮询或网络请求；后台自动接管/校验逻辑、配置、扩展本地存储和用户下载文件保持不变。
+- 版本统一更新为 `1.2.1`（`VERSION`、扩展 `manifest.json`、安装器、原生组件与构建脚本）；新增 `docs/RESEARCH-1.2.1.md`、`docs/RELEASE-NOTES-1.2.1.md`、`docs/INSTALL-WINDOWS-1.2.1.md`、`docs/TEST-REPORT-1.2.1.md`。1.2.0 及更早版本的发布资产与历史文档保留不变。
+
 ## 1.2.0 - 2026-12-19（正式发布）
 
 - 新增标准中文 Windows 图形安装程序 `FastDownload-1.2.0-Setup-x64.exe`（Inno Setup 6.7.4）：按用户安装、自定义目录、开机启动选项、完成页打开 Edge 官方扩展商店、全新安装/升级/修复/卸载与安装失败自动回滚；安装程序无需管理员权限、无需用户安装 PowerShell 7 或手动解压 ZIP。

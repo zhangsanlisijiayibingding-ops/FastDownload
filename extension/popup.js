@@ -320,7 +320,7 @@ function applyOnboardingFrame(state, hint = '') {
     onboardingKicker.textContent = '需要升级';
     onboardingStep.textContent = '';
     onboardingTitle.textContent = '下载引擎版本过旧';
-    onboardingBody.textContent = '请下载并运行 FastDownload 1.2.0 安装程序，完成后点击“重新检测”。无需卸载旧版本，已有下载任务和设置会保留。';
+    onboardingBody.textContent = '请下载并运行 FastDownload 1.2.1 安装程序，完成后点击“重新检测”。无需卸载旧版本，已有下载任务和设置会保留。';
     onboardingDownloads.classList.remove('hidden');
     setStatus('is-offline', '需升级');
   } else if (state === ONBOARDING_STATES.MANUAL_SETUP) {
@@ -439,7 +439,7 @@ async function initializeConnection({ userInitiated = false } = {}) {
     const classified = classifyOnboarding({ connectionMode: 'auto', probe });
     if (classified === ONBOARDING_STATES.NOT_INSTALLED || classified === ONBOARDING_STATES.ENGINE_OUTDATED) {
       setOnboardingBusy(false);
-      applyOnboardingFrame(classified, classified === ONBOARDING_STATES.ENGINE_OUTDATED ? '请安装 1.2.0 版本后再连接。' : '');
+      applyOnboardingFrame(classified, classified === ONBOARDING_STATES.ENGINE_OUTDATED ? '请安装 1.2.1 版本后再连接。' : '');
       return false;
     }
     if (classified === ONBOARDING_STATES.INSTALLED_STOPPED) {
@@ -1414,6 +1414,9 @@ async function init() {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && changes?.[HISTORY_KEY]) {
         reloadHistory().catch(() => {});
+      }
+      if (area === 'local' && changes?.lastAutoIntercept) {
+        updateVerificationState().catch(() => {});
       }
       if (area === 'local' && (changes?.lastAutoIntercept || changes?.lastAction)) {
         updateAutoNotice().catch(() => {});

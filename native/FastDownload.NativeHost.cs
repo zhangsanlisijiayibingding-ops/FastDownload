@@ -179,7 +179,7 @@ namespace FastDownload.Native
 
         private static string Friendly(string code)
         {
-            if (code == "ENGINE_OUTDATED") return "本地下载引擎版本过旧，请升级到 FastDownload 1.2.0。";
+            if (code == "ENGINE_OUTDATED") return "本地下载引擎版本过旧，请升级到 FastDownload 1.2.1。";
             if (code == "ENGINE_NOT_INSTALLED") return "尚未安装 FastDownload 本地下载引擎。";
             if (code == "ENGINE_BINARY_INVALID") return "本地下载引擎文件不完整，请使用安装程序修复。";
             if (code == "RPC_AUTH_MISMATCH" || code == "RPC_PORT_CONFLICT") return "本地服务未正确连接，请点击“修复本地服务”。";

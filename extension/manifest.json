@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FastDownload",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "使用本机 aria2 的轻量下载管理器（需安装 FastDownload Windows 配套程序）；支持自动连接、批量、右键、自动接管与站点授权。",
   "minimum_chrome_version": "120",
   "permissions": [

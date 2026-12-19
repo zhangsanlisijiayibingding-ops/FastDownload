@@ -69,7 +69,7 @@ if (Test-Path -LiteralPath (Join-Path $repo 'tests')) { Copy-Item -Path (Join-Pa
 foreach ($dir in @('licenses', 'patches', 'source')) {
     Copy-Item -Path (Join-Path $repo "$dir\*") -Destination (Join-Path $stage $dir) -Recurse -Force
 }
-$docs = @('ARCHITECTURE.md','MANUAL-STEPS.md','TESTING.md','PRIVACY-PERMISSIONS.md','PRIVACY-POLICY.md','RELEASE-NOTES-1.1.0.md','RELEASE-NOTES-1.1.1.md','RELEASE-NOTES-1.2.0.md','INSTALL-WINDOWS-1.2.0.md','RESEARCH-1.2.0.md','SECURITY-REVIEW-1.2.0.md','ROLLBACK-1.2.0.md','TEST-REPORT-1.2.0.md','VPN-PROXY.md','FAQ-TROUBLESHOOTING.md','UNSIGNED-BINARY-NOTICE.md','EDGE-LOCAL-UPGRADE.md')
+$docs = @('ARCHITECTURE.md','MANUAL-STEPS.md','TESTING.md','PRIVACY-PERMISSIONS.md','PRIVACY-POLICY.md','RELEASE-NOTES-1.1.0.md','RELEASE-NOTES-1.1.1.md','RELEASE-NOTES-1.2.0.md','RELEASE-NOTES-1.2.1.md','INSTALL-WINDOWS-1.2.0.md','INSTALL-WINDOWS-1.2.1.md','RESEARCH-1.2.0.md','RESEARCH-1.2.1.md','SECURITY-REVIEW-1.2.0.md','ROLLBACK-1.2.0.md','TEST-REPORT-1.2.0.md','TEST-REPORT-1.2.1.md','VPN-PROXY.md','FAQ-TROUBLESHOOTING.md','UNSIGNED-BINARY-NOTICE.md','EDGE-LOCAL-UPGRADE.md')
 foreach ($doc in $docs) {
     $src = Join-Path $repo "docs\$doc"
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $stage "docs\$doc") -Force }
@@ -80,7 +80,7 @@ foreach ($doc in @('README.md','CHANGELOG.md','LICENSE','SECURITY.md','THIRD_PAR
 }
 
 $manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $stage 'extension\manifest.json') | ConvertFrom-Json
-if ($manifest.version -ne '1.2.0') { throw "扩展 manifest 版本不是 1.2.0: $($manifest.version)" }
+if ($manifest.version -ne '1.2.1') { throw "扩展 manifest 版本不是 1.2.1: $($manifest.version)" }
 if (-not ($manifest.permissions -contains 'nativeMessaging')) { throw '扩展 manifest 缺少 nativeMessaging 权限。' }
 $nativeConfig = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $stage 'extension\native-config.js')
 if ($nativeConfig -notmatch "com\.fastdownload\.bridge'") { throw '生产扩展 native-config.js 未使用生产 host 名。' }
@@ -91,10 +91,10 @@ $issText = Get-Content -Raw -Encoding UTF8 -LiteralPath $issPath
 [IO.File]::WriteAllText($issPath, $issText, [Text.UTF8Encoding]::new($true))
 
 $outDir = Join-Path $repo 'dist'
-$outputBase = 'FastDownload-1.2.0-Setup-x64'
+$outputBase = 'FastDownload-1.2.1-Setup-x64'
 if ($Configuration -eq 'Test') {
     $outDir = Join-Path $repo 'dist\test'
-    $outputBase = 'FastDownload-1.2.0-Setup-x64-test'
+    $outputBase = 'FastDownload-1.2.1-Setup-x64-test'
 }
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $isccArgs = @('/Qp', "/DStageDir=$stage", "/DOutputDir=$outDir", "/DOutputBaseFilename=$outputBase")
