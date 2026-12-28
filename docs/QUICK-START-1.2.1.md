@@ -34,7 +34,7 @@ FastDownload 是本机下载管理器：Windows 程序在自己的电脑上运�
 
 ## 二、安装 Edge 扩展
 
-1. Windows 安装程序可以通过 Gitee 镜像下载；扩展请打开 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio)。
+1. 国内用户的 Windows 安装程序优先通过 Gitee 下载；Edge 扩展请优先从 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装。
 2. 点击“获取”，并在浏览器弹窗中确认添加扩展。
 3. 在 Edge 地址栏打开 `edge://extensions`，确认 FastDownload 已安装并处于启用状态。
 
@@ -48,7 +48,7 @@ FastDownload 是本机下载管理器：Windows 程序在自己的电脑上运�
 4. 如果弹窗提示服务尚未启动，点击“启动下载服务”。
 5. 如果显示已安装但连接异常，可以点击“修复本地服务”；修复完成后按提示重新检测。
 
-如果弹窗提示没有安装下载服务，请回到 [1.2.1 正式发布页](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)，确认 Windows 安装程序已成功完成。不要通过下载扩展 ZIP 来替代 Windows 安装程序：扩展本身不包含下载引擎。
+如果弹窗提示没有安装下载服务，请回到 [Gitee 1.2.1 发布页](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/tag/v1.2.1) 或 [GitHub 1.2.1 发布页](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)，确认 Windows 安装程序已成功完成。不要通过下载扩展 ZIP 来替代 Windows 安装程序：扩展本身不包含下载引擎。
 
 ## 四、开始下载文件
 
@@ -98,7 +98,7 @@ FastDownload 是本机下载管理器：Windows 程序在自己的电脑上运�
 
 ## 七、更新与卸载
 
-- **更新 Windows 程序**：以后有新版本时，从 [GitHub Releases](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases) 下载对应版本的正式安装程序并运行。1.2.1 不包含 Windows 程序联网自动更新功能。
+- **更新 Windows 程序**：以后有新版本时，国内用户优先从 [Gitee Releases](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases) 下载对应版本的正式安装程序并运行；也可从 [GitHub Releases](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases) 下载。1.2.1 不包含 Windows 程序联网自动更新功能。
 - **更新 Edge 扩展**：由 Microsoft Edge 加载项商店管理。可以在 `edge://extensions` 检查扩展状态。
 - **卸载**：进入 Windows“设置 → 应用 → 已安装的应用”，找到 FastDownload 并卸载。卸载默认保留配置、任务数据和下载文件；如需清理个人数据，请在卸载向导中仔细阅读选项。
 
@@ -124,6 +124,6 @@ FastDownload 是本机运行的下载管理器，不提供云端下载服务，�
 
 - 项目仓库：[zhangsanlisijiayibingding-ops/FastDownload](https://github.com/zhangsanlisijiayibingding-ops/FastDownload)
 - 问题反馈：[GitHub Issues](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/issues)
-- 发布下载：[GitHub Releases](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases)
+- 发布下载（国内优先）：[Gitee Releases](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases)；备用：[GitHub Releases](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases)
 
 FastDownload 是个人业余维护的免费开源项目，不承诺固定更新周期或即时技术支持。提交公开问题前，请删除 RPC Secret、API Token、Cookie 和下载 URL 中的签名参数等敏感信息。
