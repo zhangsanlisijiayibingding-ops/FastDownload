@@ -70,16 +70,16 @@
 3. 建议同时下载发布页中的 `SHA256SUMS-1.2.1.txt`，并核对安装程序。1.2.1 安装程序 SHA-256：`1efe9d3b9ff84de951942a0eb34d087d03e0703b73b5db54d6d0bf9addba4ea8`。可在安装程序所在目录运行：
 
    ~~~powershell
-   Get-FileHash -Algorithm SHA256 .\\FastDownload-1.2.1-Setup-x64.exe
+   Get-FileHash -Algorithm SHA256 .\FastDownload-1.2.1-Setup-x64.exe
    ~~~
 
    如果哈希不匹配，请不要运行该文件。
-4. 双击安装程序，按中文向导完成安装。默认目录为 `%LOCALAPPDATA%\\FastDownload`；安装程序以当前用户权限运行，不需要管理员权限。
+4. 双击安装程序，按中文向导完成安装。默认目录为 `%LOCALAPPDATA%\FastDownload`；安装程序以当前用户权限运行，不需要管理员权限。
 5. 在安装任务页按需选择是否“登录 Windows 时自动启动 FastDownload 下载服务”。安装完成页可以勾选打开 Microsoft Edge 加载项商店。
 6. 从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装 FastDownload，点击“获取”并确认添加。
 7. 点击 Edge 工具栏中的 FastDownload 图标。1.2.1 会通过本机 Native Messaging 主机检测并尝试连接服务；正常情况下无需手动复制 RPC Secret。
 
-安装包内置 FastDownload-patched aria2 1.37.0，不需要另外下载 aria2、不需要手动解压 ZIP，也不需要为了普通安装单独安装 PowerShell 7。默认下载目录为 `%USERPROFILE%\\Downloads`。
+安装包内置 FastDownload-patched aria2 1.37.0，不需要另外下载 aria2、不需要手动解压 ZIP，也不需要为了普通安装单独安装 PowerShell 7。默认下载目录为 `%USERPROFILE%\Downloads`。
 
 > **Windows 安全提示：** 安装程序、C# 组件与内置 `aria2c.exe` 未进行代码签名（NotSigned），SmartScreen 可能提示未知发布者。请只从正式 Release 下载并核对 SHA-256；不要为此关闭 Windows Defender 或其他安全防护。
 
@@ -120,7 +120,7 @@ Edge 商店负责扩展更新；Windows 本机下载服务不会联网自动更�
 - RPC Secret：本机安装目录配置中的秘密值。可在 PowerShell 7.6+ 中运行下面的脚本，将 Secret 复制到剪贴板（不会在终端打印）：
 
   ~~~powershell
-  pwsh -NoProfile -File "$env:LOCALAPPDATA\\FastDownload\\scripts\\Show-Secret.ps1"
+  pwsh -NoProfile -File "$env:LOCALAPPDATA\FastDownload\scripts\Show-Secret.ps1"
   ~~~
 
 将 Secret 粘贴到扩展设置页，点击 **测试连接**，确认显示 `aria2 1.37.0 在线`，再点击 **保存设置**。用完后清空剪贴板。不要将 Secret 发到聊天、截图、网页、网盘或代码仓库。
