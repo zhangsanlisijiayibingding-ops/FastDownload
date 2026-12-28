@@ -4,12 +4,12 @@
 
 ## 1. 普通用户安装顺序
 
-1. 从 [FastDownload 1.2.1 Release](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1) 下载 `FastDownload-1.2.1-Setup-x64.exe`。
+1. 国内用户可从 [Gitee 1.2.1 国内镜像](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/tag/v1.2.1) 下载；也可以使用 [GitHub Release](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。下载 `FastDownload-1.2.1-Setup-x64.exe`，或[直接下载 Gitee 安装程序](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/download/v1.2.1/FastDownload-1.2.1-Setup-x64.exe)。
 2. 运行中文图形安装程序并完成安装。
-3. 从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装 FastDownload。
+3. 从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装 FastDownload。Windows 安装程序有 Gitee 镜像，Edge 扩展则仍推荐通过商店安装。
 4. 打开 Edge 工具栏中的 FastDownload 弹窗，等待自动检测并连接本机下载服务。
 
-普通用户不需要安装 PowerShell 7、手动解压扩展 ZIP 或复制 RPC Secret。Windows 安装程序内置 FastDownload 配套的 aria2 下载引擎；Edge 商店中的扩展通过本机 Native Messaging 主机连接它。
+普通用户不需要安装 PowerShell 7、手动解压扩展 ZIP 或复制 RPC Secret。Gitee Release 虽然也提供 Edge 扩展 ZIP，但本地加载会生成不同扩展 ID，无法自动连接正式安装器注册的 Native Messaging 主机；离线加载属于需要手动 RPC 兼容配置的高级路线。Windows 安装程序内置 FastDownload 配套的 aria2 下载引擎；Edge 商店中的扩展通过本机 Native Messaging 主机连接它。
 
 ## 2. 首次连接状态
 
