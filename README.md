@@ -1,9 +1,9 @@
 # FastDownload
 
-> 1.2.1 稳定性修复版：修复升级/修复安装时保留开机启动偏好，以及弹窗自动同步后台验证状态；保留 1.2.0 全部功能与手动连接兼容模式。详见 [docs/RELEASE-NOTES-1.2.1.md](docs/RELEASE-NOTES-1.2.1.md)、[docs/INSTALL-WINDOWS-1.2.1.md](docs/INSTALL-WINDOWS-1.2.1.md)、[docs/TEST-REPORT-1.2.1.md](docs/TEST-REPORT-1.2.1.md)、[docs/RESEARCH-1.2.1.md](docs/RESEARCH-1.2.1.md)。Edge 加载项商店 1.2.0 扩展更新审核状态以商店页为准。
+> FastDownload 1.2.1 稳定性修复版：修复安装升级时保留开机启动偏好，以及弹窗实时同步后台验证状态。Edge 加载项商店公开版本现为 1.2.1。普通用户请先阅读 [1.2.1 快速入门](docs/QUICK-START-1.2.1.md)，或查看 [Windows 安装步骤](docs/INSTALL-WINDOWS-1.2.1.md)；技术细节见 [发布说明](docs/RELEASE-NOTES-1.2.1.md)、[测试报告](docs/TEST-REPORT-1.2.1.md) 和 [研究记录](docs/RESEARCH-1.2.1.md)。
 
 一个**完全本地、完全独立于 IDM** 的浏览器下载管理器。它用 aria2 作为下载引擎，
-用 Chrome / Edge Manifest V3 扩展提供中文界面，支持右键下载、批量链接、任务进度、
+用 Microsoft Edge Manifest V3 扩展提供中文界面，支持右键下载、批量链接、任务进度、
 暂停/继续/取消、断点续传和可选的浏览器下载接管。
 
 - 原生 HTML / CSS / JavaScript，无第三方运行时依赖、无远程 CDN、无广告、无跟踪或遥测。
@@ -54,79 +54,78 @@
 
 ## 环境要求
 
-- Windows 10/11 x64
-- PowerShell 7.6 LTS（正式支持目标；安装器与运行脚本使用 `#requires -Version 7.6`；Windows PowerShell 5.1 不支持；其他 PowerShell 7 版本未经验证，不作为生产部署目标）
-- Chrome 120+ 或 Edge 120+（Manifest V3）
+- Windows 10 版本 1903 或更高版本，或 Windows 11 x64；安装器会检查系统自带的 .NET Framework 4.8。
+- Microsoft Edge 120+（Manifest V3；1.2.1 正式 Native Messaging 集成面向 Edge 商店扩展）。
+- 普通用户运行图形安装程序不需要单独安装 PowerShell 7。
+- PowerShell 7.6+ 仅用于仓库中的源码/脚本安装、状态诊断及高级维护命令（这些脚本不属于普通用户安装流程）。
 - **配套下载引擎**：Windows 安装包已内置 FastDownload-patched aria2 1.37.0（`aria2c.exe`，`NotSigned`，SHA-256 `79CB8706019AE0BE40D33AEB81A943ECEFDCD4F9AB9FAB675AC97E131991F389`），不依赖开发者电脑路径；如果直接运行源码目录且缺少 `payload\aria2c.exe`，安装器才会回退到 GitHub Releases 下载官方 aria2 1.37.0 并校验 SHA-256。
 - 测试/开发需要 Node.js 22+ 和 Edge（见 [docs/TESTING.md](docs/TESTING.md)）
 
 ## 安装
 
-### 普通用户（推荐）
+### 普通用户（推荐：Windows 图形安装程序）
 
-1. 从 [FastDownload 1.1.1 发布页](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.1.1) 下载并解压 [FastDownload-1.1.1-windows-x64-installer.zip](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/download/v1.1.1/FastDownload-1.1.1-windows-x64-installer.zip)；完整性校验见 [SHA256SUMS.txt](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/download/v1.1.1/SHA256SUMS.txt)。
-2. 安装 PowerShell 7.6 LTS（Windows 不自带；可从 Microsoft 官方页面获取）。
-3. 解压目录中双击 `Install-FastDownload.cmd`（或在该目录用 PowerShell 7 运行）：
+1. 打开 [FastDownload 1.2.1 正式发布页](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。
+2. 下载 **`FastDownload-1.2.1-Setup-x64.exe`**。普通用户只需要这个 Windows x64 图形安装程序，不要误选源码包、扩展 ZIP 或备用 ZIP 安装包。
+3. 建议同时下载发布页中的 `SHA256SUMS-1.2.1.txt`，并核对安装程序。1.2.1 安装程序 SHA-256：`1efe9d3b9ff84de951942a0eb34d087d03e0703b73b5db54d6d0bf9addba4ea8`。可在安装程序所在目录运行：
 
-```powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-FastDownload.ps1
-```
+   ~~~powershell
+   Get-FileHash -Algorithm SHA256 .\FastDownload-1.2.1-Setup-x64.exe
+   ~~~
 
-安装器会：
+   如果哈希不匹配，请不要运行该文件。
+4. 双击安装程序，按中文向导完成安装。默认目录为 `%LOCALAPPDATA%\FastDownload`；安装程序以当前用户权限运行，不需要管理员权限。
+5. 在安装任务页按需选择是否“登录 Windows 时自动启动 FastDownload 下载服务”。安装完成页可以勾选打开 Microsoft Edge 加载项商店。
+6. 从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装 FastDownload，点击“获取”并确认添加。
+7. 点击 Edge 工具栏中的 FastDownload 图标。1.2.1 会通过本机 Native Messaging 主机检测并尝试连接服务；正常情况下无需手动复制 RPC Secret。
 
-1. 校验安装包内置的 FastDownload-patched aria2 1.37.0 候选与核心补丁 SHA-256（不匹配即拒绝并回滚）；如显式使用无 payload 的源码目录，才回退下载并校验官方 aria2 1.37.0。
-2. 安装到 `%LOCALAPPDATA%\FastDownload`，同时随安装树交付用户文档、许可证、补丁、对应源码归档与 SBOM。
-3. 生成 256 位随机 RPC Secret，写入受 ACL 保护的配置。
-4. 注册当前用户登录自启的计划任务 `FastDownload aria2`（Limited 权限）。
-5. 启动仅监听 `127.0.0.1:6800` 的 aria2 服务。
+安装包内置 FastDownload-patched aria2 1.37.0，不需要另外下载 aria2、不需要手动解压 ZIP，也不需要为了普通安装单独安装 PowerShell 7。默认下载目录为 `%USERPROFILE%\Downloads`。
 
-默认下载目录为 `%USERPROFILE%\Downloads`。自定义目录：
+> **Windows 安全提示：** 安装程序、C# 组件与内置 `aria2c.exe` 未进行代码签名（NotSigned），SmartScreen 可能提示未知发布者。请只从正式 Release 下载并核对 SHA-256；不要为此关闭 Windows Defender 或其他安全防护。
 
-```powershell
-.\scripts\Install-FastDownload.ps1 -DownloadDir "D:\Downloads\FastDownload"
-```
+### 首次连接
 
-> 内置 `aria2c.exe` 未进行代码签名（SmartScreen 可能提示未签名）；请以安装包 `SHA256SUMS.txt` 校验完整性并阅读 `docs\UNSIGNED-BINARY-NOTICE.md`。安装器会停止并重新启动由它管理的 aria2 服务；不会操作其他 aria2 进程，也不会
-> 修改防火墙。已有配置会先备份到安装目录的 `backups\` 下，备份目录仅当前用户可读。
+- 如果弹窗显示服务未启动，点击 **启动下载服务**。
+- 如果已经安装但连接异常，点击 **修复本地服务**，然后重新检测。
+- 如果弹窗提示没有安装组件，请确认 Windows 图形安装程序已完成运行。
+- 1.2.1 默认通过 Native Messaging 自动连接；只有主动切换到“设置 → 高级连接设置 → 手动连接（兼容）”时，才需要使用本机 RPC 地址和 Secret。
 
-### 从源码目录安装
+### 从源码目录或备用 ZIP 安装（高级用户）
 
-在源码根目录运行同一命令；仓库只包含源码与合规材料，不包含 aria2 二进制，安装器回退下载官方 aria2 1.37.0 并校验 SHA-256。正式 Windows 安装包与源码包均随附 `SOURCE-AND-BUILD.md`、`THIRD_PARTY_LICENSES.md`、`licenses\`、`patches\`、`source\aria2-1.37.0-fastdownload-phase1244.tar.gz` 与 `sbom.cdx.json`。
+源码目录中的脚本安装方式以及 `FastDownload-1.2.1-windows-x64-zip-installer.zip` 是备用/高级路径，不是普通用户首选。ZIP/脚本方式依赖 PowerShell 7.6+，不注册 1.2.1 图形安装器中的生产 Native Host 自动连接流程；请先阅读 [1.2.1 Windows 安装步骤](docs/INSTALL-WINDOWS-1.2.1.md) 和随包构建/许可证文档。普通用户请使用上面的 `.exe` 图形安装程序。
 
 ## 加载扩展
 
-### Edge（扩展商店）
+### Edge（官方商店安装，推荐）
 
-在 Microsoft Edge 扩展商店安装 **FastDownload 1.1.1**（Store ID `0RDCKF410B1K`，扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio`）。扩展更新由 Edge 扩展商店管理；安装后先在 Windows 上运行配套安装包启动本机 aria2，再在扩展设置页填入 RPC Secret。
+打开 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio)，点击 **获取** 并确认添加。当前公开页面版本为 **1.2.1**（以商店页面实际显示为准）。也可以在地址栏打开 `edge://extensions`，确认 FastDownload 已安装并启用。
 
-### Chrome / 本地开发版
+Edge 商店负责扩展更新；Windows 本机下载服务不会联网自动更新，后续版本请从 [GitHub Releases](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases) 手动下载对应安装程序。
 
-1. 打开 `chrome://extensions`（Edge 开发版使用 `edge://extensions`）。
-2. 开启开发者模式。
-3. 点击“加载已解压的扩展程序/加载解压缩的扩展”，选择 `%LOCALAPPDATA%\FastDownload\extension`（或解压后的扩展目录）。
-4. 如果提示“关闭开发人员模式下的扩展”，选择“以后再说”/保留扩展，不要关闭。
-5. 本地开发版的扩展 ID 可能与商店版不同（本地路径加载通常为 `kpgpkegjgceifcmmncnjnpfgekhilmka`），存储按 ID 隔离；按 [docs/EDGE-LOCAL-UPGRADE.md](docs/EDGE-LOCAL-UPGRADE.md) 仅用于开发/回滚，普通用户请使用扩展商店安装。
+### Edge 开发者本地加载（仅开发/测试/回滚）
 
-Chrome 稳定版可能不允许通过命令行 `--load-extension` 自动加载第三方扩展；这不影响上面的
-手动“加载已解压的扩展程序”流程。
+普通用户不要使用此方式替代商店安装。开发者可按项目开发脚本构建独立开发扩展，再打开 `edge://extensions`，开启“开发人员模式”，点击“加载解压缩的扩展”并选择开发扩展目录。开发扩展具有独立 ID 和独立存储；正式安装器注册的是官方 Edge 商店扩展使用的生产 Native Host，不能将本地开发扩展当作普通生产安装。
 
-## 配置 RPC Secret
+## RPC 连接方式
 
-Secret 只在本机生成和保存，不会显示在源码、日志或本文档中。
+### 自动连接（默认）
 
-```powershell
-pwsh -NoProfile -File "$env:LOCALAPPDATA\FastDownload\scripts\Show-Secret.ps1"
-```
+1.2.1 正式图形安装器会安装配套下载引擎和生产 Native Messaging 主机。Edge 商店扩展打开后会检测本机服务并自动连接。普通用户不需要查看、复制或粘贴 RPC Secret。
 
-脚本会把 Secret 复制到剪贴板，不打印内容。然后：
+### 手动连接（高级兼容模式）
 
-1. 打开扩展设置页。
-2. 在 **RPC Secret** 中粘贴。
-3. 点击 **测试连接**，应显示 `aria2 1.37.0 在线`。
-4. 点击 **保存设置**。
-5. 清空剪贴板（可选但推荐）。
+如果确实需要手动连接，在扩展设置页打开 **高级连接设置**，切换到 **手动连接（兼容）**：
 
-不要将 Secret 发到聊天、截图、网页或代码仓库。
+- RPC 地址：`http://127.0.0.1:6800/jsonrpc`
+- RPC Secret：本机安装目录配置中的秘密值。可在 PowerShell 7.6+ 中运行下面的脚本，将 Secret 复制到剪贴板（不会在终端打印）：
+
+  ~~~powershell
+  pwsh -NoProfile -File "$env:LOCALAPPDATA\FastDownload\scripts\Show-Secret.ps1"
+  ~~~
+
+将 Secret 粘贴到扩展设置页，点击 **测试连接**，确认显示 `aria2 1.37.0 在线`，再点击 **保存设置**。用完后清空剪贴板。不要将 Secret 发到聊天、截图、网页、网盘或代码仓库。
+
+RPC 只应监听本机回环地址 `127.0.0.1`，不要改为 `0.0.0.0` 或公网 IP。
 
 ## 文件名与修改时间（1.1.1）
 
@@ -135,7 +134,7 @@ pwsh -NoProfile -File "$env:LOCALAPPDATA\FastDownload\scripts\Show-Secret.ps1"
 - 内置 aria2 1.37.0 在 `content-disposition-default-utf8=true` 下对普通 `filename=` 参数的百分号编码（如 LiblibAI CDN 的 `attachment;filename=%E9%BA%A6...`）做通用 UTF-8 解码，并拒绝 NUL、无效 UTF-8、路径分隔符与目录穿越。
 - 新用户默认使用**本地下载时间**；设置页“下载参数”中的 **保留服务器文件修改时间** 选项默认关闭。开启后，新任务才会保留服务器返回的 `Last-Modified` 等文件时间。无需手动修改 `aria2.conf` 或执行终端命令。
 - 从 1.1.0 升级时，安装器会更新配置模板；即使旧 `aria2.conf` 暂时仍为 `remote-time=true`，扩展也会为每个新任务传递 `remote-time=false`，因此升级后新下载依然默认显示本地时间。
-- **请同时升级 Windows 下载引擎和 Edge 浏览器扩展至 1.1.1**，才能获得完整的文件名修复（URL percent-encoding、服务器 `Content-Disposition` 文件名解码与默认本地下载时间）；仅升级其中一端时，未升级的一端仍可能保留旧行为。
+- 这些文件名与修改时间处理从 1.1.1 开始提供，1.2.1 继续保留。普通用户请使用 1.2.1 Windows 图形安装程序，并通过 Edge 加载项商店安装当前正式扩展。
 
 ## 智能连接数（可选）
 
@@ -205,7 +204,9 @@ Civitai 等站点的大多数模型下载需要登录或 API Token。aria2 是�
 
 详情见 [docs/PHASE13.2.2-REPORT.md](docs/PHASE13.2.2-REPORT.md)、[docs/PHASE13.2.1-CREDENTIAL-AUDIT.md](docs/PHASE13.2.1-CREDENTIAL-AUDIT.md)、[docs/PHASE13.2.1-RESEARCH.md](docs/PHASE13.2.1-RESEARCH.md) 与 [docs/PHASE13.2.1-REPORT.md](docs/PHASE13.2.1-REPORT.md)。
 
-## 日常命令
+## 高级维护：旧 ZIP/脚本安装方式（PowerShell 7.6+）
+
+以下命令仅适用于通过旧 ZIP/脚本方式部署的用户及维护者。使用 1.2.1 Windows 图形安装程序的普通用户不需要执行这些命令；启动或修复服务请使用扩展弹窗中的对应按钮，更新请运行新版正式图形安装程序。
 
 ```powershell
 $FD = Join-Path $env:LOCALAPPDATA 'FastDownload'
@@ -217,7 +218,7 @@ pwsh -NoProfile -File "$FD\scripts\Get-FastDownloadStatus.ps1"
 pwsh -NoProfile -File "$FD\scripts\Start-FastDownload.ps1"
 pwsh -NoProfile -File "$FD\scripts\Stop-FastDownload.ps1"
 
-# 更新（重新运行源码安装器；保留 Secret 和用户设置）
+# 更新旧 ZIP/脚本安装方式（图形安装版请运行正式 Release 的 Setup-x64.exe）
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-FastDownload.ps1
 
 # 卸载（不会删除 Downloads 中的文件）
@@ -347,13 +348,13 @@ FastDownload 为个人业余免费开源项目，采用不定期维护方式。
 
 ## 当前版本
 
-- 当前版本：**1.1.1**
-- Manifest / VERSION / 安装器版本：`1.1.1`
-- 配套 aria2：1.37.0（FastDownload-patched 1.37.0，NotSigned，SHA-256 `79CB8706019AE0BE40D33AEB81A943ECEFDCD4F9AB9FAB675AC97E131991F389`）
-- 发布页：[FastDownload 1.1.1](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.1.1)
-- Windows 安装包：[FastDownload-1.1.1-windows-x64-installer.zip](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/download/v1.1.1/FastDownload-1.1.1-windows-x64-installer.zip)
-- 校验文件：[SHA256SUMS.txt](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/download/v1.1.1/SHA256SUMS.txt)
-- 发布包：`FastDownload-1.1.1-edge-extension.zip`、`FastDownload-1.1.1-windows-x64-installer.zip`、`FastDownload-1.1.1-source.zip` 与 `SHA256SUMS.txt`（版本说明与合规材料见 [v1.1.1 Release](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.1.1) 随附文档）
+- 当前稳定版本：**1.2.1**（Windows 图形安装程序与 Edge 商店扩展）。
+- Windows 安装程序：[`FastDownload-1.2.1-Setup-x64.exe`](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/download/v1.2.1/FastDownload-1.2.1-Setup-x64.exe)。
+- 发布页：[FastDownload 1.2.1](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。
+- 安装包校验文件：[`SHA256SUMS-1.2.1.txt`](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/download/v1.2.1/SHA256SUMS-1.2.1.txt)。
+- Edge 扩展：[Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio)（商店页面当前显示 1.2.1）。
+- 发布附件还包括 Edge 扩展 ZIP、备用 Windows ZIP 安装包、源码包、构建说明、许可证、发布说明和 SHA-256 校验文件。
+- 配套 aria2：FastDownload-patched aria2 1.37.0（NotSigned；SHA-256 `79CB8706019AE0BE40D33AEB81A943ECEFDCD4F9AB9FAB675AC97E131991F389`）。
 
 ## 许可
 
