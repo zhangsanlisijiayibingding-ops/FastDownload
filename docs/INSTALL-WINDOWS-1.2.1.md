@@ -1,6 +1,6 @@
 # FastDownload 1.2.1 Windows 安装步骤
 
-> 安装包：`FastDownload-1.2.1-Setup-x64.exe`。SHA-256 校验值请与发布页附带的 `SHA256SUMS-1.2.1.txt` 比对（安装包自身已包含本指南，因此校验值不在安装包内部写回，以免循环改变哈希）。GitHub 与 Gitee 发布页提供相同附件。
+> 正式发布页：[FastDownload 1.2.1](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。普通用户下载 `FastDownload-1.2.1-Setup-x64.exe`；安装程序 SHA-256 为 `1efe9d3b9ff84de951942a0eb34d087d03e0703b73b5db54d6d0bf9addba4ea8`，应同时与发布页的 `SHA256SUMS-1.2.1.txt` 核对。Edge 扩展从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装。
 
 ## 1. 系统要求
 
@@ -18,7 +18,7 @@
 Get-FileHash -Algorithm SHA256 .\FastDownload-1.2.1-Setup-x64.exe
 ```
 
-请将输出与发布页的 `SHA256SUMS-1.2.1.txt` 以及交付说明里的最终 SHA-256 比对。SHA-256 不匹配时不要运行，请重新获取构建产物。
+输出应为 `1efe9d3b9ff84de951942a0eb34d087d03e0703b73b5db54d6d0bf9addba4ea8`，并且应与发布页附带的 `SHA256SUMS-1.2.1.txt` 一致。SHA-256 不匹配时不要运行，请重新获取构建产物。
 
 ## 3. 图形化安装
 
@@ -47,9 +47,9 @@ Get-FileHash -Algorithm SHA256 .\FastDownload-1.2.1-Setup-x64.exe
 
 ## 5. 安装/更新 Edge 扩展
 
-- 在 Microsoft Edge 加载项商店搜索 FastDownload（Store ID `0RDCKF410B1K`），或点击安装完成页的商店入口。商店版本以商店页面显示为准。
+- 打开 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio)，点击“获取”并确认添加；也可以点击安装完成页的商店入口。当前商店公开页面显示版本为 **1.2.1**（日后以商店页面实际显示为准）。
 - 1.2.1 扩展快照位于 `%LOCALAPPDATA%\FastDownload\extension-1.2.1`；升级时不会覆盖已有 `%LOCALAPPDATA%\FastDownload\extension`（旧 1.1.x 本地解压扩展目录保留原 ID、原文件与存储）。
-- 1.2.0 官方商店扩展与本机 1.2.1 引擎/Native Host 保持兼容，可继续自动连接。扩展 1.2.1 不新增权限；既有连接设置、下载历史、站点授权等扩展本地存储不会因安装器升级被清空。
+- Edge 商店 1.2.1 扩展与本机 1.2.1 引擎/Native Host 配套使用，并通过 Native Messaging 自动连接。扩展 1.2.1 不新增权限；既有连接设置、下载历史、站点授权等扩展本地存储不会因安装器升级被清空。
 - 开发者可用 `tools\Build-DevExtension.ps1` 构建独立开发扩展，并通过 `edge://extensions` 的“加载解压缩的扩展”在独立测试 profile 中验证自动连接；生产安装不包含开发扩展，也不会写入开发用 Native Host 注册项。
 - 普通用户不要直接用离线扩展包覆盖商店版；本地加载的扩展 ID 与商店版不同，浏览器存储相互隔离。
 
