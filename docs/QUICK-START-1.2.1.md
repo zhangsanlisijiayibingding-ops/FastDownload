@@ -21,7 +21,7 @@ FastDownload 是本机下载管理器：Windows 程序在自己的电脑上运�
    在安装程序所在文件夹打开 PowerShell，执行：
 
    ~~~powershell
-   Get-FileHash -Algorithm SHA256 .\\FastDownload-1.2.1-Setup-x64.exe
+   Get-FileHash -Algorithm SHA256 .\FastDownload-1.2.1-Setup-x64.exe
    ~~~
 
    将输出的 Hash 与上面的值及发布页校验文件进行比较；不一致时不要运行该文件。
