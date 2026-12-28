@@ -1,6 +1,8 @@
 # Edge 扩展安装、商店更新与本地开发版说明（1.1.1）
 
-普通用户请从 Microsoft Edge 扩展商店安装/更新 **FastDownload 1.1.1**（Store ID `0RDCKF410B1K`，扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio`）。商店版本通过 Edge 自动更新，不需要开发者模式，也不需要手动加载解压目录。本说明同时保留本地开发版/回滚操作，仅在 Microsoft Edge 界面中执行，不直接修改 Edge 配置、不覆盖 LevelDB。
+> **历史归档（仅适用于 1.1.1）**：本文记录 1.1.1 时期的本地解压扩展、开发测试与回滚方式，**不是 FastDownload 1.2.1 的普通安装或升级流程**。普通用户请阅读 [1.2.1 快速入门](QUICK-START-1.2.1.md) 和 [1.2.1 Windows 安装步骤](INSTALL-WINDOWS-1.2.1.md)：Windows 程序优先从 [Gitee 1.2.1 发布页](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/tag/v1.2.1) 下载，Edge 扩展优先从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装。1.2.1 正式安装器注册的生产 Native Messaging 主机只允许官方商店扩展 ID，自动连接不需要手动复制 RPC Secret；Gitee Release 的扩展 ZIP 只是离线备用，本地解压会得到不同扩展 ID，不能使用该自动连接。
+
+在 1.1.1 时期，普通用户从 Microsoft Edge 加载项商店安装/更新 **FastDownload 1.1.1**（Store ID `0RDCKF410B1K`，扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio`）。当时商店版本通过 Edge 自动更新，不需要开发者模式，也不需要手动加载解压目录。本说明同时保留该时期的本地开发版/回滚操作记录，仅在 Microsoft Edge 界面中执行，不直接修改 Edge 配置、不覆盖 LevelDB。
 
 ## 1. 商店版更新到 1.1.1
 

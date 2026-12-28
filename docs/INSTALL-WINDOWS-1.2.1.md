@@ -1,6 +1,6 @@
 # FastDownload 1.2.1 Windows 安装步骤
 
-> 正式发布页：[FastDownload 1.2.1](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。普通用户下载 `FastDownload-1.2.1-Setup-x64.exe`；安装程序 SHA-256 为 `1efe9d3b9ff84de951942a0eb34d087d03e0703b73b5db54d6d0bf9addba4ea8`，应同时与发布页的 `SHA256SUMS-1.2.1.txt` 核对。Edge 扩展从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装。
+> 国内用户优先从 [Gitee 1.2.1 国内镜像](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/tag/v1.2.1) 下载，也可使用 [GitHub 1.2.1 正式发布页](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。普通用户下载 `FastDownload-1.2.1-Setup-x64.exe`；也可[直接下载 Gitee Windows 安装程序](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/download/v1.2.1/FastDownload-1.2.1-Setup-x64.exe)。安装程序 SHA-256 为 `1efe9d3b9ff84de951942a0eb34d087d03e0703b73b5db54d6d0bf9addba4ea8`，应与 [Gitee 校验文件](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/download/v1.2.1/SHA256SUMS-1.2.1.txt) 或 GitHub Release 中的 `SHA256SUMS-1.2.1.txt` 核对。Edge 扩展仍从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装。
 
 ## 1. 系统要求
 
@@ -47,11 +47,11 @@ Get-FileHash -Algorithm SHA256 .\FastDownload-1.2.1-Setup-x64.exe
 
 ## 5. 安装/更新 Edge 扩展
 
-- 打开 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio)，点击“获取”并确认添加；也可以点击安装完成页的商店入口。当前商店公开页面显示版本为 **1.2.1**（日后以商店页面实际显示为准）。
+- 打开 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio)，点击“获取”并确认添加；也可以点击安装完成页的商店入口。当前商店公开页面显示版本为 **1.2.1**（日后以商店页面实际显示为准）。Windows 安装程序可从 Gitee 镜像取得，但普通用户的 Edge 扩展仍应优先通过 Edge 官方商店安装和更新。
 - 1.2.1 扩展快照位于 `%LOCALAPPDATA%\FastDownload\extension-1.2.1`；升级时不会覆盖已有 `%LOCALAPPDATA%\FastDownload\extension`（旧 1.1.x 本地解压扩展目录保留原 ID、原文件与存储）。
 - Edge 商店 1.2.1 扩展与本机 1.2.1 引擎/Native Host 配套使用，并通过 Native Messaging 自动连接。扩展 1.2.1 不新增权限；既有连接设置、下载历史、站点授权等扩展本地存储不会因安装器升级被清空。
 - 开发者可用 `tools\Build-DevExtension.ps1` 构建独立开发扩展，并通过 `edge://extensions` 的“加载解压缩的扩展”在独立测试 profile 中验证自动连接；生产安装不包含开发扩展，也不会写入开发用 Native Host 注册项。
-- 普通用户不要直接用离线扩展包覆盖商店版；本地加载的扩展 ID 与商店版不同，浏览器存储相互隔离。
+- Gitee Release 提供的 Edge 扩展 ZIP 只是离线备用分发方式，不是商店安装的等价替代品。普通用户不要用它覆盖商店版；本地解压加载会生成与官方商店扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio` 不同的扩展 ID（按本地加载路径计算），浏览器存储相互隔离，而且正式安装器注册的生产 Native Messaging 主机只允许官方商店扩展 ID，离线加载版无法使用默认自动连接。只有明确了解限制、确有离线备用或排障需要的高级用户，才可研究“手动连接（兼容）”这一高级兼容方式并自行配置；普通用户无需手动 RPC。
 
 ## 6. 首次连接与验证状态
 
@@ -62,7 +62,7 @@ Get-FileHash -Algorithm SHA256 .\FastDownload-1.2.1-Setup-x64.exe
   - 引擎过旧：运行 1.2.1 安装程序升级后点击“重新检测”。
   - 连接成功：直接进入原有下载界面，无需手动复制 RPC Secret。
 - 自动接管完成且后台校验结束后，弹窗里的验证标签会在弹窗保持打开时即时刷新（无需关闭重开）；该刷新只监听本地存储变化，不新增轮询或网络请求。
-- 仍可在“设置 → 高级连接设置”切换“手动连接（兼容）”，使用原有的本机 RPC 地址与 Secret。
+- **高级兼容（普通用户无需配置）**：仅当自动连接不可用且确有需要时，才在“设置 → 高级连接设置”切换到“手动连接（兼容）”，使用原有的本机 RPC 地址与 Secret；手动 RPC 不是普通安装流程的必需步骤。
 
 ## 7. 安全卸载
 

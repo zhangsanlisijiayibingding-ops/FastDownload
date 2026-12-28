@@ -4,12 +4,19 @@
 
 ## 1. 普通用户安装顺序
 
-1. 从 [FastDownload 1.2.1 Release](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1) 下载 `FastDownload-1.2.1-Setup-x64.exe`。
-2. 运行中文图形安装程序并完成安装。
-3. 从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装 FastDownload。
-4. 打开 Edge 工具栏中的 FastDownload 弹窗，等待自动检测并连接本机下载服务。
+1. 国内用户优先从 [Gitee 1.2.1 国内镜像](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/tag/v1.2.1) 下载；也可以使用 [GitHub Release](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。下载 `FastDownload-1.2.1-Setup-x64.exe`，或[直接下载 Gitee 安装程序](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/download/v1.2.1/FastDownload-1.2.1-Setup-x64.exe)。
+2. 建议同时下载 [Gitee 校验文件 SHA256SUMS-1.2.1.txt](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/download/v1.2.1/SHA256SUMS-1.2.1.txt)（也可从 GitHub Release 取得）。在安装程序所在目录打开 PowerShell 运行：
 
-普通用户不需要安装 PowerShell 7、手动解压扩展 ZIP 或复制 RPC Secret。Windows 安装程序内置 FastDownload 配套的 aria2 下载引擎；Edge 商店中的扩展通过本机 Native Messaging 主机连接它。
+   ~~~powershell
+   Get-FileHash -Algorithm SHA256 .\FastDownload-1.2.1-Setup-x64.exe
+   ~~~
+
+   输出的 Hash 应为 `1efe9d3b9ff84de951942a0eb34d087d03e0703b73b5db54d6d0bf9addba4ea8`，并与校验文件中 `FastDownload-1.2.1-Setup-x64.exe` 一行一致；不一致时不要运行该文件。
+3. 运行中文图形安装程序并完成安装。
+4. 普通用户请优先从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装和更新 FastDownload。Windows 安装程序有 Gitee 下载渠道，Edge 扩展则仍推荐通过官方商店安装；Gitee Release 的扩展 ZIP 仅作离线备用。
+5. 打开 Edge 工具栏中的 FastDownload 弹窗，等待自动检测并连接本机下载服务。
+
+普通用户不需要安装 PowerShell 7、手动解压扩展 ZIP 或复制 RPC Secret。Gitee Release 虽然也提供 Edge 扩展 ZIP，但本地加载会生成与官方商店版不同的扩展 ID，无法使用正式安装器注册给商店版的生产 Native Messaging 自动连接；离线加载属于需要手动 RPC 兼容配置的高级兼容路线，普通用户无需尝试。Windows 安装程序内置 FastDownload 配套的 aria2 下载引擎；Edge 商店中的扩展通过本机 Native Messaging 主机连接它。
 
 ## 2. 首次连接状态
 
@@ -17,7 +24,7 @@
 2. 如果已安装且服务正在运行，扩展会自动尝试连接并显示下载界面。
 3. 如果提示服务未启动，点击 **启动下载服务**。
 4. 如果服务已安装但连接异常，点击 **修复本地服务**，完成后重新检测。
-5. 如果弹窗提示没有安装组件，请从 1.2.1 Release 下载并运行正式图形安装程序。
+5. 如果弹窗提示没有安装组件，请优先从 [Gitee 1.2.1 发布页](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/tag/v1.2.1) 下载并运行正式图形安装程序（备用：[GitHub Release](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)）。
 
 正常自动连接时，不需要在设置页输入 RPC 地址或 Secret。
 

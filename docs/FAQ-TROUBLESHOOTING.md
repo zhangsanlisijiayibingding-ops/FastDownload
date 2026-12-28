@@ -1,6 +1,8 @@
 # FastDownload 常见问题与故障排查
 
-## 1. 服务与 RPC
+> **先看这里**：普通用户使用 FastDownload 1.2.1 Windows 图形安装程序和 Microsoft Edge 加载项商店扩展时，服务通过 Native Messaging 自动连接，**不需要**开启开发者模式、手动复制 RPC Secret 或执行本文的 PowerShell 脚本。Windows 安装程序国内优先从 [Gitee 1.2.1 发布页](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/tag/v1.2.1) 下载；扩展优先从 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 安装。初次安装请先阅读 [1.2.1 快速入门](QUICK-START-1.2.1.md) 和 [Windows 安装步骤](INSTALL-WINDOWS-1.2.1.md)。本文中的脚本命令和 `data\` 日志排障主要供高级用户及旧 ZIP/脚本部署方式使用；普通用户弹窗离线请先按第 3 节“弹窗显示离线或没有自动连接”处理。
+
+## 1. 服务与 RPC（高级用户及旧 ZIP/脚本部署）
 
 ### Q：`Get-FastDownloadStatus.ps1` 显示 RPC 离线或服务未运行？
 1. 运行状态脚本并查看 `RuntimeState/RuntimeStateReason/RuntimeStateMessage`，或查看 `data\fastdownload-service.log` 最近 30 行。
@@ -15,7 +17,8 @@
 - `auto` 模式在无飞鸟主核心时立即直连（reason `helper-only`/`main-core-not-running`）；如想强制代理，设置 `mode=proxy` 并先连接 VPN。
 
 ### Q：RPC Secret 丢失/忘记？
-运行 `scripts\Show-Secret.ps1`（复制到剪贴板，不在终端打印），再到扩展设置页粘贴并测试连接。不要把 Secret 粘贴到聊天、截图或 issue。
+- 普通用户使用 1.2.1 图形安装程序和 Edge 官方商店扩展时，默认由 Native Messaging 自动连接，**不需要找回、复制或粘贴 RPC Secret**；弹窗离线请先按本文第 3 节的自动连接步骤处理。
+- 仅当你主动使用“设置 → 高级连接设置 → 手动连接（兼容）”这一高级兼容方式时才需要 Secret：使用 PowerShell 7.6+ 运行 `scripts\Show-Secret.ps1`（复制到剪贴板，不在终端打印），再粘贴到手动连接的 RPC Secret 输入框并测试连接。不要把 Secret 粘贴到聊天、截图或 issue；用完后清空剪贴板。
 
 ## 2. VPN / 代理
 
@@ -38,22 +41,26 @@
 
 ## 3. Edge / Chrome 扩展
 
-### Q：Edge 中已有 FastDownload，为什么还需要重新加载/配置？
-Edge 当前安装的是旧本地扩展副本（ID `mfcdlgoeofmeagflclgafbfbfclbhaio`），其安装方式不支持用安装目录新源码原位热更新。Phase 13.2 新版通过 Edge 支持的“加载解压缩的扩展”作为独立本地测试版安装，新 ID 为 `kpgpkegjgceifcmmncnjnpfgekhilmka`，两者存储按 ID 隔离。请按 [EDGE-LOCAL-UPGRADE.md](EDGE-LOCAL-UPGRADE.md) 操作；**不要直接改 Edge 配置文件或旧扩展的 LevelDB**。
+### Q：普通用户应如何安装和更新 Edge 扩展？
+优先从 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio) 点击“获取”并确认添加；Edge 商店负责扩展更新，不需要开发者模式。请先完成 1.2.1 Windows 图形安装程序；商店版扩展会通过正式安装器注册的生产 Native Messaging 主机自动检测并连接本机服务，正常情况不需要手动复制 RPC Secret，也不需要重新加载本地解压目录。
 
-### Q：新版选项页能直接读到旧版设置吗？
-不能直接读旧 ID 的 `chrome.storage.local`。旧版备份存储中只有基础设置（`rpcUrl` 默认同值、`downloadDir=""`、`split=8`、`maxConnectionPerServer=8`、`minSplitSize="10M"`、`autoIntercept=false`、`pollIntervalMs=1200`），没有 durable history 记录；因此在新版设置页只需重新粘贴 RPC Secret（并保存），其余默认值一致。旧扩展存储备份保留用于回滚。
+### Q：Gitee Release 中的 Edge 扩展 ZIP 能代替商店版吗？
+不能当作商店安装的等价替代。Gitee Release 的扩展 ZIP 只是**离线备用分发**；解压后在 `edge://extensions` 中本地加载，会生成与官方商店扩展 ID `mfcdlgoeofmeagflclgafbfbfclbhaio` 不同的扩展 ID（按本地加载路径计算），浏览器存储也相互隔离。正式安装器注册的生产 Native Messaging 主机只允许官方商店扩展 ID，所以离线加载版**不能使用默认自动连接**。普通用户请使用商店版；只有明确了解限制并确有离线备用或排障需要的高级用户，才可研究“手动连接（兼容）”这一高级兼容方式，并自行配置本机 RPC 地址与 Secret。手动 RPC 不是普通安装步骤。
 
-### Q：旧扩展是否必须卸载？
-不需要也不建议直接卸载。加载新版并验证可用后，在 `edge://extensions` 中将旧版 FastDownload 的开关**关闭**即可（保留以回滚），不要点“删除”。确认只启用一个 FastDownload，避免两个扩展同时启用自动接管。
+### Q：以前用开发者模式加载过旧本地 1.1.x 扩展，现在怎么办？
+1.2.1 普通用户应使用 Edge 商店版 FastDownload。如果 `edge://extensions` 中仍保留旧的本地解压 1.1.x 副本，请确认商店版 FastDownload 已安装并启用，同时关闭旧本地扩展的开关；不要同时启用两个 FastDownload，以免同时触发自动接管。旧本地扩展的独立存储不会自动合并到商店版。
+2. 旧的本地扩展可保留用于回滚，不必直接删除；保留其目录和备份即可，不要直接修改 Edge 配置文件或 LevelDB。
+3. 1.1.1 的本地开发版/历史回滚资料见 [EDGE-LOCAL-UPGRADE.md](EDGE-LOCAL-UPGRADE.md)（仅为历史归档，不适用于 1.2.1 普通安装）。
 
-### Q：弹窗显示离线？
-检查：
-1. 服务是否在线：`Get-FastDownloadStatus.ps1`；
-2. RPC Secret 是否正确（重新运行 `Show-Secret.ps1` 并粘贴保存）；
-3. 地址必须是 `http://127.0.0.1:6800/jsonrpc`（扩展只允许本机回环地址，不支持远程 RPC）；
-4. 开发人员模式扩展在 Edge 重启后若被停用，按提示保留/重新启用；
-5. 点弹窗“重试”或重新打开弹窗，观察是否恢复在线。
+### Q：升级到官方商店 1.2.1 后，旧本地版的设置、历史或站点授权还在吗？
+不同扩展 ID 的 `chrome.storage.local` 相互隔离，旧本地解压版的设置、历史和站点授权不会自动出现在官方商店扩展中。请在官方 Edge 商店扩展中按需重新配置；如果只是正常自动连接，不需要填写 RPC Secret。需要登录或 API Token 的站点，请在官方商店扩展中重新添加站点授权（见下文站点授权问答）。不要把旧版存储备份写入正在使用的 LevelDB。
+
+### Q：弹窗显示离线或没有自动连接？
+1. 确认已运行并完成 1.2.1 Windows 图形安装程序，而不只是解压扩展或执行旧脚本。
+2. 确认 Edge 已安装并启用 Microsoft Edge 加载项商店的 FastDownload（当前公开版本 1.2.1，以商店页面实际显示为准）。如果曾通过开发者模式加载旧本地扩展或 Gitee 扩展 ZIP，请先按上面的说明改用商店版；离线加载副本不会自动使用生产 Native Messaging 连接。
+3. 打开弹窗：提示服务未启动时点击 **启动下载服务**；已安装但连接异常时点击 **修复本地服务**，完成后重新检测。
+4. 仍无法恢复时，高级用户或旧 ZIP/脚本部署方式可按本文第 1 节查看服务状态和 `data\fastdownload-service.log`；普通用户不要先修改 RPC Secret 或切换到手动连接。
+5. 只有主动切换到“设置 → 高级连接设置 → 手动连接（兼容）”的高级用户，才需要核对 RPC 地址 `http://127.0.0.1:6800/jsonrpc` 和 Secret；正常自动连接不需要这些步骤。
 
 ### Q：Civitai 下载提示 `Authorization failed.` 或 HTTP 401/403？
 这是缺少站点身份验证，不是代理或 Referer 问题。Civitai 大多数模型需要登录或 API Token；aria2 没有浏览器登录 Cookie，UA/Referer 也不能代替凭证。建议：
@@ -80,7 +87,7 @@ Token 只保存在本机 `chrome.storage.local` 的 `siteAuthRules`，不会写�
 不会长期保留已完成任务的旧快照：扩展在下载完成/失败/移除等终态通知和每分钟历史同步后，先确认 aria2 没有 `active`、`waiting` 或 `paused` 任务，再调用标准 RPC `aria2.saveSession` 刷新会话快照（`force-save=false` 下队列为空即写入空快照），并保留 stopped 历史。正在下载、暂停或等待中的任务不会被本次刷新触碰，也不会重写其会话或 `.aria2` 控制文件，断点续传不受影响；如果这些任务仍存在，扩展会跳过刷新，等队列空闲后的终态通知/下次同步再清理。该文件及备份仍只允许当前 Windows 用户访问，不要上传或公开。
 
 ### Q：提示“程序内部错误（站点授权解析）”或旧版出现 `redactText is not defined`？
-旧版 `background.js` 缺少 `redactText` 导入，会在右键/自动接管预检失败时抛出 `ReferenceError` 并掩盖真实原因。Phase 13.2.2 已修复，并新增 `Test-StaticImports.mjs` 静态检查导入/导出/未定义本地调用。请确认 Edge 扩展已同步并重新加载为最新版；若仍出现“程序内部错误”，界面会显示经 `redactText` 脱敏后的异常信息且不会提交 aria2，可记录脱敏提示用于排查。不要附带 Token 或带签名的完整 URL。
+旧版 `background.js` 缺少 `redactText` 导入，会在右键/自动接管预检失败时抛出 `ReferenceError` 并掩盖真实原因。Phase 13.2.2 已修复，并新增 `Test-StaticImports.mjs` 静态检查导入/导出/未定义本地调用。请确认 Microsoft Edge 加载项商店的 FastDownload 已更新到最新版（可在 `edge://extensions` 检查更新）；若仍出现“程序内部错误”，界面会显示经 `redactText` 脱敏后的异常信息且不会提交 aria2，可记录脱敏提示用于排查。不要附带 Token 或带签名的完整 URL。
 
 ## 4. 下载与校验
 
@@ -95,6 +102,7 @@ Token 只保存在本机 `chrome.storage.local` 的 `siteAuthRules`，不会写�
 
 ## 5. 升级、备份与回滚
 
-- 升级前先确认无活动下载任务（`Get-FastDownloadStatus.ps1` 的 Active/Waiting 为 0），并保留 `backups\` 或外部完整备份。
-- 回滚旧版服务脚本/aria2 时使用 `%LOCALAPPDATA%\FastDownload\backups\<timestamp>`（Phase 13.1/13.2 备份）；回滚说明见 `docs\PHASE13.1-LOCAL-UPGRADE.md` 与 `docs\PHASE13.2-REPORT.md`。
-- 回滚 Edge 扩展：关闭新版开关，重新启用旧版 FastDownload（保留旧存储 ID `mfcdl...` 与备份）。不要删除旧版扩展。
+- **Windows 程序（普通用户）**：1.2.1 不联网自动更新；有新版本时直接运行新版正式图形安装程序，由安装器处理受管服务、备份和失败自动回滚。国内用户优先从 [Gitee Releases](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases) 下载，[GitHub Releases](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases) 备用；无需手动运行旧脚本。详见 [Windows 安装步骤](INSTALL-WINDOWS-1.2.1.md)。
+- **Edge 扩展（普通用户）**：由 Microsoft Edge 加载项商店自动更新，无需开发者模式或本地解压加载。
+- **旧 ZIP/脚本部署方式（高级用户）**：升级或回滚前先确认无活动下载任务（`Get-FastDownloadStatus.ps1` 的 Active/Waiting 为 0），并保留 `%LOCALAPPDATA%\FastDownload\backups\<timestamp>` 或外部完整备份。脚本命令属于高级维护，普通 1.2.1 用户不需要执行。
+- **历史 1.1.1 本地解压扩展**：仅作为旧版开发/回滚参考保留在 [EDGE-LOCAL-UPGRADE.md](EDGE-LOCAL-UPGRADE.md)；不要把它当作 1.2.1 普通安装或升级步骤。
