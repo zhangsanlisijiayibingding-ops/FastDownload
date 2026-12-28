@@ -44,7 +44,7 @@
 - 清除扩展任务记录不会删除 Downloads 文件夹中的已下载文件。
 - 只有在拥有可信 SHA-256 值时，才填写文件完整性校验值；不要把“任务完成”与“已通过哈希校验”混为一谈。
 
-默认下载目录为 `%USERPROFILE%\\Downloads`。可在扩展设置页查看或修改允许用户调整的下载参数。
+默认下载目录为 `%USERPROFILE%\Downloads`。可在扩展设置页查看或修改允许用户调整的下载参数。
 
 ## 4. 可选：自动接管浏览器下载
 
@@ -77,7 +77,7 @@ Civitai 等部分站点可能要求个人 API Token。普通用户无需配置�
 3. RPC Secret 位于安装目录的本机配置中，不要复制或发送给他人。可在 PowerShell 7.6 或更高版本中运行下面的脚本，将 Secret 复制到剪贴板（不会将 Secret 打印到终端）：
 
    ~~~powershell
-   pwsh -NoProfile -File "$env:LOCALAPPDATA\\FastDownload\\scripts\\Show-Secret.ps1"
+   pwsh -NoProfile -File "$env:LOCALAPPDATA\FastDownload\scripts\Show-Secret.ps1"
    ~~~
 
 4. 将剪贴板内容粘贴到扩展设置的 RPC Secret 输入框，点击 **测试连接**，确认显示 `aria2 1.37.0 在线`，再点击 **保存设置**。
@@ -90,7 +90,7 @@ Civitai 等部分站点可能要求个人 API Token。普通用户无需配置�
 以下脚本要求 PowerShell 7.6 或更高版本。普通用户无需为正常使用执行这些命令。
 
 ~~~powershell
-pwsh -NoProfile -File "$env:LOCALAPPDATA\\FastDownload\\scripts\\Get-FastDownloadStatus.ps1"
+pwsh -NoProfile -File "$env:LOCALAPPDATA\FastDownload\scripts\Get-FastDownloadStatus.ps1"
 ~~~
 
 健康状态通常应包含：
@@ -101,7 +101,7 @@ pwsh -NoProfile -File "$env:LOCALAPPDATA\\FastDownload\\scripts\\Get-FastDownloa
 - `Secret : configured (hidden)`
 - `Autostart task : Ready`
 
-如果显示离线，先回到扩展弹窗尝试 **启动下载服务** 或 **修复本地服务**。仍无法恢复时，再查看安装目录下 `data\\fastdownload-service.log` 的最近记录；公开反馈前请先移除任何 Token、Secret 和完整下载 URL。
+如果显示离线，先回到扩展弹窗尝试 **启动下载服务** 或 **修复本地服务**。仍无法恢复时，再查看安装目录下 `data\fastdownload-service.log` 的最近记录；公开反馈前请先移除任何 Token、Secret 和完整下载 URL。
 
 ## 8. 高级：代理模式
 
@@ -115,8 +115,8 @@ FastDownload 默认使用 `auto` 模式；未检测到受支持的主 VPN 代理
 
 ~~~powershell
 $FD = Join-Path $env:LOCALAPPDATA 'FastDownload'
-pwsh -NoProfile -File "$FD\\scripts\\Set-FastDownloadProxyMode.ps1" -Mode auto -WaitSeconds 15 -WatchIntervalSeconds 5
-pwsh -NoProfile -File "$FD\\scripts\\Get-FastDownloadStatus.ps1"
+pwsh -NoProfile -File "$FD\scripts\Set-FastDownloadProxyMode.ps1" -Mode auto -WaitSeconds 15 -WatchIntervalSeconds 5
+pwsh -NoProfile -File "$FD\scripts\Get-FastDownloadStatus.ps1"
 ~~~
 
 存在活动或等待中的下载任务时，后台 watcher 按设计不会重启 aria2 或立即切换当前网络路径。
@@ -125,7 +125,7 @@ pwsh -NoProfile -File "$FD\\scripts\\Get-FastDownloadStatus.ps1"
 
 以下内容只适用于开发、测试或回滚，不是普通用户的安装方式：
 
-1. 使用仓库中的 `tools\\Build-DevExtension.ps1` 构建开发扩展。
+1. 使用仓库中的 `tools\Build-DevExtension.ps1` 构建开发扩展。
 2. 按开发文档注册开发 Native Host，再打开 `edge://extensions`。
 3. 开启 **开发人员模式**，点击 **加载解压缩的扩展**，选择构建后的开发扩展目录。
 4. 开发扩展使用独立 ID 和独立存储，与商店版分开。不要同时启用两个版本进行自动接管测试。
@@ -136,7 +136,7 @@ pwsh -NoProfile -File "$FD\\scripts\\Get-FastDownloadStatus.ps1"
 
 - 不要把 RPC 地址改成 `0.0.0.0` 或公网 IP。
 - 不要关闭 `rpc-listen-all=false` / `rpc-allow-origin-all=false`。
-- 不要把 `config\\secret.txt`、Secret、API Token、Cookie 或带签名的完整下载 URL 上传到网盘、Git、截图或公开 Issue。
+- 不要把 `config\secret.txt`、Secret、API Token、Cookie 或带签名的完整下载 URL 上传到网盘、Git、截图或公开 Issue。
 - 不要为了加速无限提高连接数；部分服务器会限制并发连接。
-- 不要手动删除 `data\\session.txt`；这会影响未完成任务的断点续传。
+- 不要手动删除 `data\session.txt`；这会影响未完成任务的断点续传。
 - 卸载或清理时先阅读安装指南。默认卸载会保留本机配置、历史和下载文件。
