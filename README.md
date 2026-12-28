@@ -65,9 +65,9 @@
 
 ### 普通用户（推荐：Windows 图形安装程序）
 
-1. 打开 [FastDownload 1.2.1 正式发布页](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。
-2. 下载 **`FastDownload-1.2.1-Setup-x64.exe`**。普通用户只需要这个 Windows x64 图形安装程序，不要误选源码包、扩展 ZIP 或备用 ZIP 安装包。
-3. 建议同时下载发布页中的 `SHA256SUMS-1.2.1.txt`，并核对安装程序。1.2.1 安装程序 SHA-256：`1efe9d3b9ff84de951942a0eb34d087d03e0703b73b5db54d6d0bf9addba4ea8`。可在安装程序所在目录运行：
+1. 国内用户可以优先打开 [Gitee 1.2.1 国内镜像](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/tag/v1.2.1)；也可以使用 [GitHub 1.2.1 正式发布页](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。
+2. 下载 **`FastDownload-1.2.1-Setup-x64.exe`**。也可[直接从 Gitee 下载 Windows 安装程序](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/download/v1.2.1/FastDownload-1.2.1-Setup-x64.exe)。普通用户只需要这个 Windows x64 图形安装程序，不要误选源码包、Edge 扩展 ZIP 或备用 ZIP 安装包。
+3. 建议同时下载校验文件：[Gitee SHA256SUMS-1.2.1.txt](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/download/v1.2.1/SHA256SUMS-1.2.1.txt)（也可从 GitHub Release 获取），并核对安装程序。1.2.1 安装程序 SHA-256：`1efe9d3b9ff84de951942a0eb34d087d03e0703b73b5db54d6d0bf9addba4ea8`。可在安装程序所在目录运行：
 
    ~~~powershell
    Get-FileHash -Algorithm SHA256 .\FastDownload-1.2.1-Setup-x64.exe
@@ -98,9 +98,11 @@
 
 ### Edge（官方商店安装，推荐）
 
-打开 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio)，点击 **获取** 并确认添加。当前公开页面版本为 **1.2.1**（以商店页面实际显示为准）。也可以在地址栏打开 `edge://extensions`，确认 FastDownload 已安装并启用。
+Windows 安装程序可从 Gitee 镜像下载；浏览器扩展仍建议打开 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio)，点击 **获取** 并确认添加。当前公开页面版本为 **1.2.1**（以商店页面实际显示为准）。也可以在地址栏打开 `edge://extensions`，确认 FastDownload 已安装并启用。
 
-Edge 商店负责扩展更新；Windows 本机下载服务不会联网自动更新，后续版本请从 [GitHub Releases](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases) 手动下载对应安装程序。
+Edge 商店负责扩展更新；Windows 本机下载服务不会联网自动更新，后续版本请从 [Gitee Releases](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases)（国内镜像）或 [GitHub Releases](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases) 手动下载对应安装程序。
+
+> Gitee Release 也提供 Edge 扩展 ZIP，但它不是商店安装的等价替代品。解压后本地加载会产生不同的扩展 ID，不能使用正式安装器注册给 Edge 商店扩展 ID 的 Native Messaging 自动连接。普通用户请优先使用 Edge 加载项商店；只有了解手动 RPC 兼容模式的高级用户才考虑离线加载。
 
 ### Edge 开发者本地加载（仅开发/测试/回滚）
 
