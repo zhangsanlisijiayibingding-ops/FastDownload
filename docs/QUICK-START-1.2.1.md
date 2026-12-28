@@ -12,9 +12,9 @@ FastDownload 是本机下载管理器：Windows 程序在自己的电脑上运�
 
 ## 一、下载并安装 Windows 程序
 
-1. 打开 [FastDownload 1.2.1 正式发布页](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。
-2. 在 Assets 中下载 **`FastDownload-1.2.1-Setup-x64.exe`**。普通用户请选择这个 .exe，不要下载源码包、Edge 扩展 ZIP 或备用 ZIP 安装包。
-3. 建议同时下载 `SHA256SUMS-1.2.1.txt`，核对安装程序完整性。安装程序的 SHA-256 应为：
+1. 国内用户优先打开 [Gitee 1.2.1 国内镜像](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/tag/v1.2.1)；也可以打开 [GitHub 1.2.1 正式发布页](https://github.com/zhangsanlisijiayibingding-ops/FastDownload/releases/tag/v1.2.1)。
+2. 在发布页附件中下载 **`FastDownload-1.2.1-Setup-x64.exe`**；也可以[直接下载 Gitee Windows 安装程序](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/download/v1.2.1/FastDownload-1.2.1-Setup-x64.exe)。普通用户请选择这个 .exe，不要下载源码包、Edge 扩展 ZIP 或备用 ZIP 安装包。
+3. 建议同时下载 [Gitee SHA256SUMS-1.2.1.txt](https://gitee.com/zhangsanlis-fourth-operation/FastDownload/releases/download/v1.2.1/SHA256SUMS-1.2.1.txt)，核对安装程序完整性。安装程序的 SHA-256 应为：
 
    `1efe9d3b9ff84de951942a0eb34d087d03e0703b73b5db54d6d0bf9addba4ea8`
 
@@ -34,11 +34,11 @@ FastDownload 是本机下载管理器：Windows 程序在自己的电脑上运�
 
 ## 二、安装 Edge 扩展
 
-1. 打开 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio)。
+1. Windows 安装程序可以通过 Gitee 镜像下载；扩展请打开 [Microsoft Edge 加载项商店中的 FastDownload](https://microsoftedge.microsoft.com/addons/detail/fastdownload/mfcdlgoeofmeagflclgafbfbfclbhaio)。
 2. 点击“获取”，并在浏览器弹窗中确认添加扩展。
 3. 在 Edge 地址栏打开 `edge://extensions`，确认 FastDownload 已安装并处于启用状态。
 
-截至 2026-12-28，Edge 加载项商店公开页面显示的版本为 **1.2.1**。日后版本号以商店页面实际显示为准。普通用户应通过商店安装和更新扩展，不要用 Release 中的离线 ZIP 覆盖商店版。
+截至 2026-12-28，Edge 加载项商店公开页面显示的版本为 **1.2.1**。日后版本号以商店页面实际显示为准。普通用户应通过商店安装和更新扩展，不要用 Release 中的离线 ZIP 覆盖商店版。Gitee Release 中的扩展 ZIP 用于备用分发；本地解压加载会生成不同扩展 ID，无法使用正式安装器注册给商店版 ID 的 Native Messaging 自动连接。只有了解手动 RPC 兼容模式的高级用户才应尝试离线加载。
 
 ## 三、首次打开并连接下载服务
 
