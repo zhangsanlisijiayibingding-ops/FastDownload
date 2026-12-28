@@ -204,7 +204,9 @@ Civitai 等站点的大多数模型下载需要登录或 API Token。aria2 是�
 
 详情见 [docs/PHASE13.2.2-REPORT.md](docs/PHASE13.2.2-REPORT.md)、[docs/PHASE13.2.1-CREDENTIAL-AUDIT.md](docs/PHASE13.2.1-CREDENTIAL-AUDIT.md)、[docs/PHASE13.2.1-RESEARCH.md](docs/PHASE13.2.1-RESEARCH.md) 与 [docs/PHASE13.2.1-REPORT.md](docs/PHASE13.2.1-REPORT.md)。
 
-## 日常命令
+## 高级维护：旧 ZIP/脚本安装方式（PowerShell 7.6+）
+
+以下命令仅适用于通过旧 ZIP/脚本方式部署的用户及维护者。使用 1.2.1 Windows 图形安装程序的普通用户不需要执行这些命令；启动或修复服务请使用扩展弹窗中的对应按钮，更新请运行新版正式图形安装程序。
 
 ```powershell
 $FD = Join-Path $env:LOCALAPPDATA 'FastDownload'
@@ -216,7 +218,7 @@ pwsh -NoProfile -File "$FD\scripts\Get-FastDownloadStatus.ps1"
 pwsh -NoProfile -File "$FD\scripts\Start-FastDownload.ps1"
 pwsh -NoProfile -File "$FD\scripts\Stop-FastDownload.ps1"
 
-# 更新（重新运行源码安装器；保留 Secret 和用户设置）
+# 更新旧 ZIP/脚本安装方式（图形安装版请运行正式 Release 的 Setup-x64.exe）
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-FastDownload.ps1
 
 # 卸载（不会删除 Downloads 中的文件）
